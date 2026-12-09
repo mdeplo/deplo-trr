@@ -12,7 +12,7 @@ This is a fork of TeletextRecoveReese (deplo-trr). AI assistants working on it m
 
 ## Commits and branches
 - Write clear commit messages yourself: an imperative subject line of at most 72 characters, and a body explaining what changed and why when it is not obvious. Use the user's message instead whenever they give one.
-- Work on feature branches. Never force-push or rewrite the history of `master`.
+- Work on feature branches. Never force-push or rewrite the history of `main`.
 
 ## Attribution
 - Do not add yourself or any AI assistant as an author or contributor. Commit messages, pull requests and files must not contain `Co-Authored-By` trailers, "Generated with" lines or any other attribution to an AI tool.
