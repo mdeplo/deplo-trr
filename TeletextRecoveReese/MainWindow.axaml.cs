@@ -12953,6 +12953,27 @@ public partial class MainWindow : Window
         };
         ToolTip.SetTip(separateContentVariants,
             "Recover repeatedly observed contents as separate virtual subpages.");
+        var learnConfusions = new CheckBox
+        {
+            Content = "Decide uncertain characters with errors learned from the tape",
+            IsChecked = true,
+        };
+        ToolTip.SetTip(learnConfusions,
+            "Learn which characters this tape confuses (e.g. space read as @, e as j) from receptions that agree, and use it where they do not.");
+        var rebuildHeaders = new CheckBox
+        {
+            Content = "Rebuild headers (service name, date, clock) and find recording cuts",
+            IsChecked = true,
+        };
+        ToolTip.SetTip(rebuildHeaders,
+            "Format-agnostic: the clock position is learned from the stream. Each page gets the time of its last complete reception.");
+        var groupByContent = new CheckBox
+        {
+            Content = "Group receptions by content instead of subcode",
+            IsChecked = true,
+        };
+        ToolTip.SetTip(groupByContent,
+            "Subcodes are often misread on bad tapes: separates mixed subpages, merges split ones and assigns unique subcodes. Replaces rotating page detection.");
         var requireServiceHeader = new CheckBox
         {
             Content = "Require service-name header match",
@@ -13036,6 +13057,15 @@ public partial class MainWindow : Window
                             Children = { requireServiceHeader, headerSimilarity, new TextBlock { Text = "%", VerticalAlignment = VerticalAlignment.Center } },
                         },
                         separateContentVariants,
+                        new TextBlock
+                        {
+                            Text = "Smart recovery",
+                            FontWeight = FontWeight.SemiBold,
+                            FontSize = 16,
+                        },
+                        learnConfusions,
+                        rebuildHeaders,
+                        groupByContent,
                         new StackPanel
                         {
                             Orientation = Orientation.Horizontal,
@@ -13052,6 +13082,9 @@ public partial class MainWindow : Window
             maximumSubpage.IsEnabled = limitSubpages.IsChecked == true;
         requireServiceHeader.IsCheckedChanged += (_, _) =>
             headerSimilarity.IsEnabled = requireServiceHeader.IsChecked == true;
+        separateContentVariants.IsEnabled = groupByContent.IsChecked != true;
+        groupByContent.IsCheckedChanged += (_, _) =>
+            separateContentVariants.IsEnabled = groupByContent.IsChecked != true;
         RecoverySquashOptions? result = null;
         createButton.Click += (_, _) =>
         {
@@ -13067,6 +13100,10 @@ public partial class MainWindow : Window
                 SeparateContentVariants = separateContentVariants.IsChecked == true,
                 RequireServiceHeader = requireServiceHeader.IsChecked == true,
                 MinimumHeaderSimilarityPercent = (int)(headerSimilarity.Value ?? 60),
+                UseLearnedConfusions = learnConfusions.IsChecked == true,
+                RebuildHeaders = rebuildHeaders.IsChecked == true,
+                GroupByContent = groupByContent.IsChecked == true,
+                Report = new RecoverySquashReport(),
             };
             dialog.Close();
         };
@@ -13172,6 +13209,8 @@ public partial class MainWindow : Window
             SetSquashDirty(true);
             UpdateWorkspacePaneVisibility();
             FitWindowToContent();
+            if (options.Report is { } report && report.Segments.Count > 1)
+                await ShowMessageAsync("Recording segments", FormatRecoveryReport(report));
         }
         catch (OperationCanceledException)
         {
@@ -13184,6 +13223,25 @@ public partial class MainWindow : Window
             dialog.Close();
             await ShowMessageAsync("Squash recovery failed", ex.Message);
         }
+    }
+
+    private static string FormatRecoveryReport(RecoverySquashReport report)
+    {
+        var text = new System.Text.StringBuilder();
+        text.AppendLine($"The header clock shows {report.Segments.Count} continuous segments (pauses, cuts or channel changes):");
+        text.AppendLine();
+        int number = 1;
+        foreach (var segment in report.Segments)
+        {
+            string span = segment.Start is { } start && segment.End is { } end
+                ? $"{start:hh\\:mm\\:ss} - {end:hh\\:mm\\:ss}"
+                : "no clock";
+            string jump = segment.JumpSeconds is double seconds ? $", jump {seconds:+0;-0} s" : string.Empty;
+            text.AppendLine($"{number++}. {span}{jump}  \"{segment.HeaderText.Trim()}\"");
+        }
+        foreach (string message in report.Messages)
+            text.AppendLine(message);
+        return text.ToString();
     }
 
     private async void OnApplySquashedRepairsClicked(object? sender, RoutedEventArgs e)

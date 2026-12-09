@@ -12,6 +12,19 @@ public sealed class RecoverySquashOptions
     public int MinimumHeaderSimilarityPercent { get; init; } = 60;
     public bool KeepInfrequentlyReceivedRows { get; init; }
     public bool SeparateContentVariants { get; init; }
+
+    /// <summary>Decide uncertain characters with the confusions learned from the
+    /// capture itself (see <see cref="SmartConfusionModel"/>).</summary>
+    public bool UseLearnedConfusions { get; init; }
+    /// <summary>Rebuild page headers: service name and date voted per recording
+    /// segment, clock of the last complete reception (see <see cref="SmartHeaderModel"/>).</summary>
+    public bool RebuildHeaders { get; init; }
+    /// <summary>Group receptions by content instead of subcode and give every
+    /// recovered subpage a unique subcode (see <see cref="SmartContentGroups"/>).
+    /// Replaces <see cref="SeparateContentVariants"/> when enabled.</summary>
+    public bool GroupByContent { get; init; }
+    /// <summary>Receives the recording segments and messages of the smart options.</summary>
+    public RecoverySquashReport? Report { get; init; }
 }
 
 /// <summary>
@@ -22,7 +35,7 @@ public sealed class RecoverySquashOptions
 /// odd-parity value. Singleton pages are retained; body rows must be present in
 /// most receptions unless KeepInfrequentlyReceivedRows is enabled.
 /// </summary>
-public static class RecoverySquasher
+public static partial class RecoverySquasher
 {
     public static IReadOnlyList<byte[]> Build(
         IReadOnlyList<byte[]> broadcastPackets,
@@ -57,6 +70,10 @@ public static class RecoverySquasher
             knownAddresses,
             reportProgress,
             cancellationToken);
+        var smart = PrepareSmart(broadcastPackets, store, knownAddresses, options, reportProgress, cancellationToken);
+        if (smart.Groups is not null)
+            return BuildFromContentGroups(broadcastPackets, store, smart, options, headerProfile, reportProgress, cancellationToken);
+
         var addresses = new List<(int magazine, int page, int subpage)>(knownAddresses.Count);
         for (int index = 0; index < knownAddresses.Count; index++)
         {
@@ -95,66 +112,17 @@ public static class RecoverySquasher
                     reserved.Add(outputSubpage);
                 }
 
-                for (int row = 0; row < 26; row++)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var candidates = versions
-                        .Select(instance => instance.Page.RawRows[row])
-                        .Where(raw => raw is { Length: 42 })
-                        .Select(raw => raw!)
-                        .ToList();
-                    // Like vhs-teletext, vote on row presence before its contents.
-                    // Missing rows win ties, so an isolated stray packet cannot fill
-                    // a normally empty line. Explicitly transmitted blank rows still
-                    // participate in the byte consensus normally.
-                    if (row > 0 && !options.KeepInfrequentlyReceivedRows
-                        && candidates.Count <= versions.Count / 2)
-                        continue;
-                    if (candidates.Count > 0)
-                    {
-                        byte[] recovered = BuildConsensusRow(candidates, row, cancellationToken);
-                        if (row == 0 && outputSubpage != address.subpage)
-                            RewriteSubpage(recovered, outputSubpage);
-                        output.Add(recovered);
-                    }
-                }
-
-                foreach (var designationGroup in versions
-                             .SelectMany(instance => instance.Page.EnhancementPackets)
-                             .GroupBy(packet => packet.DesignationCode)
-                             .OrderBy(group => group.Key))
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var selected = designationGroup
-                        .GroupBy(packet => Convert.ToHexString(packet.RawPacket))
-                        .OrderByDescending(group => group.Count())
-                        .ThenBy(group => EnhancementErrorCount(group.First()))
-                        .First()
-                        .First();
-                    output.Add((byte[])selected.RawPacket.Clone());
-                }
-
-                var fastextCandidates = versions
-                    .Select(instance => instance.Page.FastextPacket)
-                    .Where(packet => packet is { Length: 42 })
-                    .Select(packet => packet!)
-                    .ToList();
-                if (fastextCandidates.Count > 0)
-                    output.Add(BuildFastextConsensus(fastextCandidates, address.magazine, cancellationToken));
-
-                foreach (var group in versions.SelectMany(instance => instance.Page.EffectiveCharacterSetPackets)
-                             .GroupBy(packet => packet.DesignationCode).OrderBy(group => group.Key))
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-                    var selected = group.GroupBy(packet => Convert.ToHexString(packet.RawPacket))
-                        .OrderByDescending(copies => copies.Count()).First().First();
-                    output.Add((byte[])selected.RawPacket.Clone());
-                }
+                EmitVersions(output, versions, address.magazine, address.subpage, outputSubpage,
+                    options, smart, cancellationToken);
             }
 
             if ((addressIndex & 0x0F) == 0 || addressIndex == addresses.Count - 1)
                 reportProgress?.Invoke("Recovering pages", addressIndex + 1, addresses.Count);
         }
+        if (smart.Headers is { } rebuiltHeaders)
+            options.Report?.Messages.Add(
+                $"Headers: {rebuiltHeaders.HeadersRebuiltWithClock} rebuilt with clock, "
+                + $"{rebuiltHeaders.HeadersRebuilt - rebuiltHeaders.HeadersRebuiltWithClock} without, {rebuiltHeaders.HeadersLeftVoted} left voted.");
 
         if (output.Count > 0)
         {
@@ -166,6 +134,80 @@ public static class RecoverySquasher
         }
 
         return output;
+    }
+
+    /// <summary>Rows, enhancements, Fastext and character set packets of one
+    /// recovered subpage.</summary>
+    private static void EmitVersions(
+        List<byte[]> output,
+        IReadOnlyList<PageInstance> versions,
+        int magazine,
+        int sourceSubpage,
+        int outputSubpage,
+        RecoverySquashOptions options,
+        SmartState smart,
+        CancellationToken cancellationToken)
+    {
+        int page = versions.Count > 0 ? versions[0].PageNumber : 0;
+        for (int row = 0; row < 26; row++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var candidates = versions
+                .Select(instance => instance.Page.RawRows[row])
+                .Where(raw => raw is { Length: 42 })
+                .Select(raw => raw!)
+                .ToList();
+            // Like vhs-teletext, vote on row presence before its contents.
+            // Missing rows win ties, so an isolated stray packet cannot fill
+            // a normally empty line. Explicitly transmitted blank rows still
+            // participate in the byte consensus normally.
+            if (row > 0 && !options.KeepInfrequentlyReceivedRows
+                && candidates.Count <= versions.Count / 2)
+                continue;
+            if (candidates.Count > 0)
+            {
+                byte[] recovered = smart.Confusions is not null
+                    ? BuildSmartConsensusRow(candidates, row, smart.Confusions, cancellationToken)
+                    : BuildConsensusRow(candidates, row, cancellationToken);
+                if (row == 0 && outputSubpage != sourceSubpage)
+                    RewriteSubpage(recovered, outputSubpage);
+                if (row == 0 && smart.Headers is not null)
+                    smart.Headers.Rewrite(recovered, versions, magazine, page);
+                output.Add(recovered);
+            }
+        }
+
+        foreach (var designationGroup in versions
+                     .SelectMany(instance => instance.Page.EnhancementPackets)
+                     .GroupBy(packet => packet.DesignationCode)
+                     .OrderBy(group => group.Key))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var selected = designationGroup
+                .GroupBy(packet => Convert.ToHexString(packet.RawPacket))
+                .OrderByDescending(group => group.Count())
+                .ThenBy(group => EnhancementErrorCount(group.First()))
+                .First()
+                .First();
+            output.Add((byte[])selected.RawPacket.Clone());
+        }
+
+        var fastextCandidates = versions
+            .Select(instance => instance.Page.FastextPacket)
+            .Where(packet => packet is { Length: 42 })
+            .Select(packet => packet!)
+            .ToList();
+        if (fastextCandidates.Count > 0)
+            output.Add(BuildFastextConsensus(fastextCandidates, magazine, cancellationToken));
+
+        foreach (var group in versions.SelectMany(instance => instance.Page.EffectiveCharacterSetPackets)
+                     .GroupBy(packet => packet.DesignationCode).OrderBy(group => group.Key))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var selected = group.GroupBy(packet => Convert.ToHexString(packet.RawPacket))
+                .OrderByDescending(copies => copies.Count()).First().First();
+            output.Add((byte[])selected.RawPacket.Clone());
+        }
     }
 
     private static void RewriteSubpage(byte[] header, int subpage)
@@ -314,10 +356,21 @@ public static class RecoverySquasher
         CancellationToken cancellationToken)
     {
         var versions = store.GetInstances(address.magazine, address.page, address.subpage);
+        return VersionsPassFilters(versions, address.page, address.subpage, options, headerProfile, cancellationToken);
+    }
+
+    private static bool VersionsPassFilters(
+        IReadOnlyList<PageInstance> versions,
+        int page,
+        int subpage,
+        RecoverySquashOptions options,
+        IReadOnlyList<(int Offset, int Value)> headerProfile,
+        CancellationToken cancellationToken)
+    {
         if (versions.Count < Math.Max(options.MinimumReceptions, 1)) return false;
-        if (options.MaximumSubpage is int maximumSubpage && address.subpage > maximumSubpage) return false;
+        if (options.MaximumSubpage is int maximumSubpage && subpage > maximumSubpage) return false;
         if (options.StandardDecimalPagesOnly
-            && ((address.page & 0x0F) > 9 || ((address.page >> 4) & 0x0F) > 9)) return false;
+            && ((page & 0x0F) > 9 || ((page >> 4) & 0x0F) > 9)) return false;
 
         int bodyRows = Enumerable.Range(1, 24)
             .Count(row => versions.Any(instance => instance.Page.RawRows[row] is { Length: 42 }));
