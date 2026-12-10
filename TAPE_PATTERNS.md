@@ -63,7 +63,7 @@ the columns where either has a character, and a character read as a space
 never trains a letter: before that, different but mostly blank rows matched,
 letters learned the shape of spaces and c5 fell to 85.8%.
 
-## Summary over four captures
+## Summary over six captures
 
 Automatic training (deplo-trr only, user's RF tap setting, 2 passes), characters
 of single receptions decoded right on a held-out half, against the deplo-text
@@ -75,6 +75,8 @@ smart squash:
 | r4_2 (Rete 4, another recording) | 84.2% | 97.0% |
 | i1 (Italia 1, short) | 84.6% | 93.4% |
 | c5 (Canale 5, many graphics pages) | 92.2% | 98.1% |
+| c5_2 (Canale 5 with parts of Rai 1) | 93.7% | 95.1% |
+| tmc (Telemontecarlo) | 93.1% | 96.6% |
 
 Patterns trained on another capture help much less, even from the same channel
 and recorder: on r4, the r4_2 patterns gave 90.3% against 97.2% for its own;
