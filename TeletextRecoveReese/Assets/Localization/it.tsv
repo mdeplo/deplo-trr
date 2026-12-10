@@ -47,7 +47,7 @@ Address display row 0 (Level 1.5)	Visualizzazione indirizzo riga 0 (Livello 1.5)
 Address:	Indirizzo:
 Advanced mode	Modalità avanzata
 All line offsets, CRI tracking and automatic endpoints were reset; decoding was enabled for every line.	Tutti gli offset di riga, il tracciamento CRI e i punti finali automatici sono stati reimpostati; la decodifica è stata attivata per ogni riga.
-Alpha	Alfanumerico
+Alpha	Alfa
 Alpha color	Colore alfanumerico
 Alpha color: {0}	Colore alfanumerico: {0}
 alternating fields	semiquadri alternati
