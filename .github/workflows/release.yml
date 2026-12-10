@@ -108,8 +108,8 @@ jobs:
           install -Dm755 Packaging/linux/AppRun "$app_dir/AppRun"
           install -Dm644 Packaging/linux/TeletextRecoveReese.desktop "$app_dir/TeletextRecoveReese.desktop"
           install -Dm644 Packaging/linux/TeletextRecoveReese.desktop "$app_dir/usr/share/applications/TeletextRecoveReese.desktop"
-          install -Dm644 TeletextRecoveReese/Assets/Icons/app-icon.png "$app_dir/TeletextRecoveReese.png"
-          cp -a TeletextRecoveReese/Assets/Icons/hicolor "$app_dir/usr/share/icons/"
+          install -Dm644 TeletextRecoveReese/Assets/Icons/deplo-trr/deplo-trr.png "$app_dir/TeletextRecoveReese.png"
+          cp -a TeletextRecoveReese/Assets/Icons/deplo-trr/hicolor "$app_dir/usr/share/icons/"
           chmod +x "$app_dir/usr/bin/TeletextRecoveReese"
           # dotnet publish leaves files at mode 0744; appimagetool requires them
           # to be readable, and executables runnable, by every user.
@@ -197,7 +197,7 @@ jobs:
           cp -a "$RUNNER_TEMP/publish/." "$app/Contents/MacOS/"
           cp "$RUNNER_TEMP/libusb-1.0.0.dylib" "$app/Contents/MacOS/"
           cp Packaging/macos/Info.plist "$app/Contents/Info.plist"
-          cp TeletextRecoveReese/Assets/Icons/app-icon.icns "$app/Contents/Resources/app-icon.icns"
+          cp TeletextRecoveReese/Assets/Icons/deplo-trr/deplo-trr.icns "$app/Contents/Resources/app-icon.icns"
           chmod +x "$app/Contents/MacOS/TeletextRecoveReese"
           /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $RELEASE_TAG" "$app/Contents/Info.plist"
           /usr/libexec/PlistBuddy -c "Set :CFBundleVersion $GITHUB_RUN_NUMBER" "$app/Contents/Info.plist"

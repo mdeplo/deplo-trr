@@ -11,7 +11,7 @@
     <Version>0.9.5-beta</Version>
     <Product>deplo-trr</Product>
     <AssemblyTitle>deplo-trr</AssemblyTitle>
-    <ApplicationIcon>Assets/Icons/app-icon.ico</ApplicationIcon>
+    <ApplicationIcon>Assets/Icons/deplo-trr/deplo-trr.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -32,7 +32,7 @@
 </ItemGroup>
 
   <ItemGroup>
-    <None Include="Assets/Icons/app-icon.icns" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Assets/Icons/deplo-trr/deplo-trr.icns" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
