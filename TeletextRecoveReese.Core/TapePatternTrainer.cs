@@ -44,7 +44,7 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
     private readonly double[] _sums;
     private readonly int[] _counts;
     private readonly int[] _pageOfMagazine = Enumerable.Repeat(-1, 9).ToArray();
-    private readonly List<(byte[] Label, float[] Bits)> _pending = new(BatchRows);
+    private readonly List<(byte[] Label, byte[] Read, float[] Bits)> _pending = new(BatchRows);
     private const int BatchRows = 2048;
     private long _labelledRows, _windows, _agreeing, _compared;
 
@@ -136,16 +136,25 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
         if (row > 24 || _pageOfMagazine[magazine] < 0) return;
         if (!_labels.TryGetValue((magazine, _pageOfMagazine[magazine], row), out var candidates)) return;
 
+        // Similarity only where either row has a character: two different rows
+        // that are mostly blank must not match (on a capture with many sparse
+        // pages, letters were taught the shape of spaces that way).
         byte[]? label = null;
-        int bestEqual = -1;
+        double bestSimilarity = -1;
         foreach (byte[] candidate in candidates)
         {
-            int equal = 0;
+            int equal = 0, used = 0;
             for (int i = 0; i < 40; i++)
-                if ((candidate[i] & 0x7F) == (packet[2 + i] & 0x7F)) equal++;
-            if (equal > bestEqual) { bestEqual = equal; label = candidate; }
+            {
+                int truth = candidate[i] & 0x7F, read = packet[2 + i] & 0x7F;
+                if (truth == 0x20 && read == 0x20) continue;
+                used++;
+                if (truth == read) equal++;
+            }
+            double similarity = used == 0 ? 0 : (double)equal / used;
+            if (similarity > bestSimilarity) { bestSimilarity = similarity; label = candidate; }
         }
-        if (label is null || bestEqual < MinimumSimilarity * 40) return;
+        if (label is null || bestSimilarity < MinimumSimilarity) return;
 
         _labelledRows++;
         for (int i = 0; i < 40; i++)
@@ -156,7 +165,7 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             if (truth == read) _agreeing++;
         }
         // The caller may reuse its buffer: keep a copy until the batch is processed.
-        _pending.Add((label, (float[])bits.Clone()));
+        _pending.Add((label, packet[2..42], (float[])bits.Clone()));
         if (_pending.Count >= BatchRows) Flush();
     }
 
@@ -174,9 +183,12 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             {
                 for (int r = range.Item1; r < range.Item2; r++)
                 {
-                    var (label, bits) = rows[r];
+                    var (label, read, bits) = rows[r];
                     for (int i = 0; i < 40; i++)
                     {
+                        // A character read as a space is more likely a dropout than
+                        // a systematic error: it must not teach a letter's pattern.
+                        if ((label[i] & 0x7F) != 0x20 && (read[i] & 0x7F) == 0x20) continue;
                         int start = RowOffset + i * 8;
                         if (start + _width > bits.Length || !_byValue.TryGetValue(label[i], out int[]? patterns)) continue;
                         int best = -1;
