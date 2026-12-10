@@ -6761,6 +6761,8 @@ public partial class MainWindow : Window
                 : string.Join(" / ", vbiServer.GetAddresses());
             string temporaryOutput = Path.Combine(
                 Path.GetTempPath(), $"TeletextRecoveReese-live-{Guid.NewGuid():N}.t42");
+            string temporarySoft = TeletextSoftCandidates.PathFor(temporaryOutput);
+            bool writeSoft = _sessionState.WriteSoftCandidates ?? true;
             string? temporaryRawCapture = rawVbiStorage == LiveRawVbiStorage.TemporaryFile
                 ? Path.Combine(
                     Path.GetTempPath(), $"TeletextRecoveReese-live-{Guid.NewGuid():N}.vbi")
@@ -8276,12 +8278,17 @@ public partial class MainWindow : Window
                         temporaryOutput, FileMode.CreateNew, FileAccess.Write,
                         FileShare.None, 1024 * 1024,
                         FileOptions.Asynchronous | FileOptions.SequentialScan);
+                    await using var softFile = writeSoft
+                        ? new FileStream(temporarySoft, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                            1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan)
+                        : null;
+                    await using var softWriter = softFile is null ? null : new TeletextSoftCandidates.Writer(softFile);
                     if (rawCapture is null)
                     {
                         Stream source = vbiServer is null ? input : new RecordingReadStream(input, vbiServer);
                         await VbiDeconvolutionEngine.DeconvolveAsync(
                             source, output, options, reporter, packetReporter,
-                            cancellation.Token, deconvolutionControl, headerReturn);
+                            cancellation.Token, deconvolutionControl, headerReturn, softWriter);
                     }
                     else
                     {
@@ -8297,7 +8304,7 @@ public partial class MainWindow : Window
                             : new RecordingReadStream(input, rawOutput, vbiServer);
                         await VbiDeconvolutionEngine.DeconvolveAsync(
                             recordingInput, output, options, reporter, packetReporter,
-                            cancellation.Token, deconvolutionControl, headerReturn);
+                            cancellation.Token, deconvolutionControl, headerReturn, softWriter);
                     }
                 }
                 catch (Exception ex) { failure = ex; }
@@ -8393,6 +8400,7 @@ public partial class MainWindow : Window
                 BroadcastGrid.IsActive = true;
                 await using (var decoded = File.OpenRead(temporaryOutput))
                     await LoadBroadcastStreamAsync(decoded, filePath: null);
+                LoadBroadcastSoftCandidates(temporarySoft);
                 _sessionState.BroadcastFilePath = null;
                 UpdateWindowAndPaneTitles();
                 SaveSessionState();
@@ -8405,6 +8413,7 @@ public partial class MainWindow : Window
             finally
             {
                 try { if (File.Exists(temporaryOutput)) File.Delete(temporaryOutput); } catch { }
+                try { if (File.Exists(temporarySoft)) File.Delete(temporarySoft); } catch { }
                 try
                 {
                     if (temporaryRawCapture is not null && File.Exists(temporaryRawCapture))
@@ -14226,6 +14235,12 @@ public partial class MainWindow : Window
         try
         {
             File.Copy(temporaryOutput, destinationPath, overwrite: true);
+            string temporarySoft = TeletextSoftCandidates.PathFor(temporaryOutput);
+            string savedSoftPath = TeletextSoftCandidates.PathFor(destinationPath);
+            if (File.Exists(temporarySoft))
+                File.Copy(temporarySoft, savedSoftPath, overwrite: true);
+            else if (File.Exists(savedSoftPath))
+                File.Delete(savedSoftPath); // a stale .soft would not match the new .t42
             _broadcastFilePath = destinationPath;
             BroadcastFilePathText.Text = FormatFileFooter(
                 destinationPath, _store.TotalInstanceCount);
