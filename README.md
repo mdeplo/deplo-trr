@@ -178,6 +178,8 @@ The editor uses one or two synchronized panes:
   [TAPE_PATTERNS.md](TAPE_PATTERNS.md).
 - The smart squash can correct words with an Italian dictionary: see
   [WORD_CORRECTION.md](WORD_CORRECTION.md).
+- The interface is also available in Italian (Preferences → Language): see
+  [LOCALIZATION.md](LOCALIZATION.md).
   
 ## Page bookmarks
 

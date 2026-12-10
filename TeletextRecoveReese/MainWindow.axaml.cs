@@ -430,6 +430,7 @@ public partial class MainWindow : Window
         public bool? Level15Mode { get; set; }
         public bool? WriteSoftCandidates { get; set; }
         public bool? UseTapePatterns { get; set; }
+        public string? UiLanguage { get; set; }
         public bool? VbiAdvancedMode { get; set; }
         public string? LastCaptureCardPresetName { get; set; }
         public string? LastLiveCaptureInterface { get; set; }
@@ -1500,6 +1501,13 @@ public partial class MainWindow : Window
             Content = "Write soft candidates (.soft) next to deconvolved captures",
             IsChecked = _sessionState.WriteSoftCandidates ?? true,
         };
+        string[] languages = ["English", "Italiano"];
+        var language = new ComboBox
+        {
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            ItemsSource = languages,
+            SelectedIndex = _sessionState.UiLanguage == Localization.Italian ? 1 : 0,
+        };
         var useTapePatterns = new CheckBox
         {
             Content = "Use tape-trained patterns (.patterns) next to VBI captures",
@@ -1528,6 +1536,8 @@ public partial class MainWindow : Window
                 Children =
                 {
                     appearanceGrid,
+                    new TextBlock { Text = "Language", FontWeight = FontWeight.SemiBold },
+                    language,
                     new TextBlock { Text = "Date display", FontWeight = FontWeight.SemiBold },
                     dateOrder,
                     new TextBlock { Text = "Capture file naming", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 0, 0) },
@@ -1588,6 +1598,9 @@ public partial class MainWindow : Window
             _sessionState.Level15Mode = level15Mode.IsChecked == true;
             _sessionState.WriteSoftCandidates = writeSoftCandidates.IsChecked == true;
             _sessionState.UseTapePatterns = useTapePatterns.IsChecked == true;
+            string chosenLanguage = language.SelectedIndex == 1 ? Localization.Italian : Localization.English;
+            bool languageChanged = (_sessionState.UiLanguage ?? Localization.English) != chosenLanguage;
+            _sessionState.UiLanguage = chosenLanguage;
             if (level15Changed)
                 ApplyLevel15Preference();
             if (!_ffmpegFoundAutomatically)
@@ -1607,6 +1620,8 @@ public partial class MainWindow : Window
                 SetLiveCaptureDate(liveDate);
             UpdateWindowAndPaneTitles();
             dialog.Close();
+            if (languageChanged)
+                _ = ShowMessageAsync("Language", "Restart deplo-trr to change the language of the interface.");
         };
         await dialog.ShowDialog(this);
     }

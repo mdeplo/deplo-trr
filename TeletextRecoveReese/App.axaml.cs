@@ -46,6 +46,10 @@ public class App : Application
 
     public override void Initialize()
     {
+        // Before any window or menu is created: texts are translated as they are set.
+        Localization.Initialize(Localization.ReadSavedLanguage(System.IO.Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "TeletextRecoveReese", "session.json")));
         Window.WindowOpenedEvent.AddClassHandler<Window>((window, _) =>
         {
             if (window is not MainWindow)

@@ -1,0 +1,927 @@
+# deplo-trr: Italian translation of the user interface.
+# English<TAB>Italian; \n = line break; {0}, {1}... = variable parts.
+   No-data auto-stop in {0}	   Arresto automatico per assenza di dati tra {0}
+   No-data auto-stop paused	   Arresto automatico per assenza di dati in pausa
+  t{0}: address=0x{1} 	  t{0}: indirizzo=0x{1} 
+ (was {0})	 (era {0})
+ ({0} versions)	 ({0} versioni)
+ in {0} of {1} versions	 in {0} di {1} versioni
+ replaced	 sostituita
+ · adjusted	 · regolata
+ · corrected 1-bit error	 · corretto errore di 1 bit
+ · Network ID: 0x{0} · UTC offset: {1}\nLocal: {2}	 · ID di rete: 0x{0} · Offset UTC: {1}\nLocale: {2}
+ · paused	 · in pausa
+ · subpage {0}	 · sottopagina {0}
+ · version v{0}	 · versione v{0}
+ · version {0} of {1}	 · versione {0} di {1}
+ — Active sample range: {0} of {1}	 — Intervallo di campioni attivo: {0} di {1}
+ — stopping capture…	 — arresto della cattura…
+#{0} · Packet 8/30 Format {1} · {2}	#{0} · Pacchetto 8/30 Formato {1} · {2}
+(decimal)	(decimale)
+(empty status message)	(messaggio di stato vuoto)
+(fork on GitHub)	(fork su GitHub)
+({0} rows, {1} patterns)	({0} righe, {1} modelli)
+, jump {0} s	, salto di {0} s
+1 match	1 corrispondenza
+1 minute	1 minuto
+; rejected {0} implausible jump(s).	; scartati {0} salti non plausibili.
+_Batch export screenshots...	_Esporta screenshot in batch...
+_Capture card presets...	Preset _scheda di acquisizione...
+_Delete current page	_Elimina pagina corrente
+_Fastext and CRC toolbar	Barra degli strumenti _Fastext e CRC
+_Live capture...	Cattura _dal vivo...
+_New page	_Nuova pagina
+_Next page	Pagina succe_ssiva
+_Previous page	Pagina _precedente
+A full broadcast capture cannot be edited directly.	Una cattura di trasmissione completa non può essere modificata direttamente.
+A preset with this name already exists.	Esiste già un preset con questo nome.
+A squashed .t42 file of this capture…	Un file .t42 squash di questa cattura…
+Abort	Interrompi
+Aborting…	Interruzione…
+About	Informazioni
+About deplo-trr…	Informazioni su deplo-trr…
+About {0}	Informazioni su {0}
+Add	Aggiungi
+Additional flash function · data 0x{0}	Funzione flash aggiuntiva · dati 0x{0}
+Address display row 0 (Level 1.5)	Visualizzazione indirizzo riga 0 (Livello 1.5)
+Address:	Indirizzo:
+Advanced mode	Modalità avanzata
+All line offsets, CRI tracking and automatic endpoints were reset; decoding was enabled for every line.	Tutti gli offset di riga, il tracciamento CRI e i punti finali automatici sono stati reimpostati; la decodifica è stata attivata per ogni riga.
+Alpha	Alfanumerico
+Alpha color	Colore alfanumerico
+Alpha color: {0}	Colore alfanumerico: {0}
+alternating fields	semiquadri alternati
+Amplifies weak VBI lines to the level of the strongest Teletext lines before detection, 	Amplifica le righe VBI deboli al livello delle righe Teletext più forti prima del rilevamento, 
+Animate flashing content	Anima il contenuto lampeggiante
+Application theme	Tema dell'applicazione
+Apply	Applica
+Apply range	Applica intervallo
+Apply repairs	Applica riparazioni
+Apply squashed repairs	Applica riparazioni squash
+Apply squashed repairs to _full broadcast...	Applica le riparazioni squash alla _trasmissione completa...
+Apply squashed repairs to full broadcast	Applica riparazioni squash alla trasmissione completa
+Apply squashed repairs to full broadcast…	Applica le riparazioni squash alla trasmissione completa…
+Aspect ratio	Rapporto d'aspetto
+Async mode read	Lettura in modalità asincrona
+August VGB100 rev {0}.{1} (usermode, untested)	August VGB100 rev {0}.{1} (usermode, non testato)
+Auto (from stream)	Auto (dal flusso)
+Auto detect	Rilevamento automatico
+Auto end	Fine automatica
+Auto-detect this physical line in the currently selected field on every rendered VBI preview frame	Rileva automaticamente questa riga fisica nel semiquadro attualmente selezionato a ogni fotogramma di anteprima VBI
+Auto-select both double-height cells	Seleziona automaticamente entrambe le celle a doppia altezza
+Automatic	Automatico
+Automatic (system)	Automatico (sistema)
+Automatically find the end of the VBI burst and linearly fit all 360 bits between the detected start and end	Trova automaticamente la fine del burst VBI e adatta linearmente tutti i 360 bit tra l'inizio e la fine rilevati
+Auxiliary video	Video ausiliario
+Back	Indietro
+Background colour · data 0x{0}	Colore di sfondo · dati 0x{0}
+Batch export screenshots…	Esporta screenshot in batch…
+Batch screenshot export	Esportazione screenshot in batch
+Batch screenshot export complete	Esportazione screenshot in batch completata
+Batch screenshot export failed	Esportazione screenshot in batch non riuscita
+Black	Nero
+Black background	Sfondo nero
+Blue	Blu
+Bold	Grassetto
+bottom field	semiquadro inferiore
+Broadcast service data	Dati del servizio di trasmissione
+Broadcast service data...	Dati del servizio di trasmissione...
+Broadcast service data…	Dati del servizio di trasmissione…
+Broadcast service packets exported.	Pacchetti del servizio di trasmissione esportati.
+Built-in preset	Preset integrato
+Bytes: off	Byte: off
+Bytes: on	Byte: attivo
+Calculated CRC does not match the page CRC	Il CRC calcolato non corrisponde al CRC della pagina
+Calculated CRC matches the page CRC	Il CRC calcolato corrisponde al CRC della pagina
+Can be enabled, disabled or changed while capture is running	Può essere attivato, disattivato o modificato durante la cattura
+Cancel	Annulla
+Cancelling…	Annullamento…
+Cannot add diacritic	Impossibile aggiungere il diacritico
+Cannot move diacritic	Impossibile spostare il diacritico
+Capture card configuration	Configurazione della scheda di acquisizione
+Capture card preset	Preset della scheda di acquisizione
+Capture card presets	Preset delle schede di acquisizione
+Capture card presets…	Preset scheda di acquisizione…
+Capture card: August VGB100 (CX23102)	Scheda di acquisizione: August VGB100 (CX23102)
+Capture card: reading…	Scheda di acquisizione: lettura…
+Capture card: unavailable	Scheda di acquisizione: non disponibile
+Capture card: {0}	Scheda di acquisizione: {0}
+Capture card: —	Scheda di acquisizione: —
+Capture file naming	Nomi dei file di cattura
+Capture only — {0} fps	Solo cattura — {0} fps
+Capture stopped automatically after {0} without a decoded Teletext packet.\n\n{1}	La cattura si è interrotta automaticamente dopo {0} senza pacchetti Teletext decodificati.\n\n{1}
+Capture: {0}  ({1})	Cattura: {0}  ({1})
+Captured: {0}	Catturati: {0}
+Card manufacturer and model	Produttore e modello della scheda
+Card preset name	Nome del preset della scheda
+Chipset / family	Chipset / famiglia
+Chipset / family  {0}	Chipset / famiglia  {0}
+Choose a page to step through its matches	Scegli una pagina per scorrerne le corrispondenze
+Choose a session	Scegli una sessione
+Choose DVB teletext service	Scegli il servizio teletext DVB
+Choose folder for batch screenshots	Scegli la cartella per gli screenshot in batch
+Choose grid font	Scegli il font della griglia
+Choose output…	Scegli l'output…
+Choose the first and last captured page sample. Moving either slider previews that decoded sample in the full broadcast pane.	Scegli il primo e l'ultimo campione di pagina catturato. Spostando uno dei cursori si visualizza l'anteprima del campione decodificato nel riquadro della trasmissione completa.
+Clone capture card preset	Clona preset della scheda di acquisizione
+Clone…	Clona…
+Close	Chiudi
+Close full broadcast	Chiudi trasmissione completa
+Close squashed page	Chiudi pagina squash
+Close window	Chiudi finestra
+Close without saving	Chiudi senza salvare
+closing the application	chiusura dell'applicazione
+closing the Squashed page	chiusura della pagina squash
+Codes: off	Codici: off
+Codes: on	Codici: attivi
+Compact	Compatto
+Compact (channel-date)	Compatto (canale-data)
+Component video (Y/R-Y/B-Y)	Video component (Y/R-Y/B-Y)
+Composite	Composito
+Composite video	Video composito
+Conceal	Nascondi
+Conceal display	Nascondi display
+Contiguous mosaic	Mosaico contiguo
+Contiguous mosaic graphics	Grafica a mosaico contiguo
+Contiguous mosaics	Mosaici contigui
+Continue	Continua
+Control code	Codice di controllo
+Copy	Copia
+Copy complete X/26 packet diagnostics	Copia la diagnostica completa dei pacchetti X/26
+Copy page	Copia pagina
+Copy selected	Copia selezionati
+Copy the full current broadcast page to a specified squash page and subpage	Copia la pagina completa della trasmissione corrente in una pagina e sottopagina squash specificate
+Copy to squash	Copia nello squash
+Copy {0}	Copia {0}
+Correct words with an Italian dictionary	Correggi le parole con un dizionario italiano
+Could not apply squashed repairs	Impossibile applicare le riparazioni squash
+Could not copy: {0}	Impossibile copiare: {0}
+Could not create the DirectShow VBI sample path.	Impossibile creare il percorso di campionamento VBI DirectShow.
+Could not create {0}.	Impossibile creare {0}.
+Could not export: {0}	Impossibile esportare: {0}
+Could not find the crossbar-to-capture video pins.	Impossibile trovare i pin video dal crossbar all'acquisizione.
+Could not host VBI server	Impossibile ospitare il server VBI
+Could not identify dropped file	Impossibile identificare il file trascinato
+Could not import DVB teletext	Impossibile importare il teletext DVB
+Could not inspect {0}: {1}	Impossibile ispezionare {0}: {1}
+Could not load fonts	Impossibile caricare i font
+Could not locate the analog crossbar connection pins.	Impossibile individuare i pin di connessione del crossbar analogico.
+Could not open dropped file	Impossibile aprire il file trascinato
+Could not open live VBI capture	Impossibile aprire la cattura VBI dal vivo
+Could not open recent file	Impossibile aprire il file recente
+Could not open VBI capture	Impossibile aprire la cattura VBI
+Could not read service data: {0}	Impossibile leggere i dati del servizio: {0}
+Could not save captured stream	Impossibile salvare il flusso catturato
+Could not save decoded live capture	Impossibile salvare la cattura dal vivo decodificata
+Could not save deconvolved capture	Impossibile salvare la cattura deconvoluta
+Could not save raw VBI capture	Impossibile salvare la cattura VBI grezza
+Could not save selected sample range	Impossibile salvare l'intervallo di campioni selezionato
+Could not start FFmpeg.	Impossibile avviare FFmpeg.
+Create	Crea
+Create _squashed stream	Crea flusso _squash
+Create preset…	Crea preset…
+Create squashed stream	Crea flusso squash
+Created by File > Open VBI capture > Train tape patterns. Used by the deconvolution of the capture they were trained on.	Creato da File > Apri cattura VBI > Addestra modelli del nastro. Usato dalla deconvoluzione della cattura su cui sono stati addestrati.
+Created by: Siniša Došen  © 2026	Creato da: Siniša Došen  © 2026
+Creating frame {0} of {1}…	Creazione del fotogramma {0} di {1}…
+Credits and licenses	Crediti e licenze
+CRI start detection	Rilevamento dell'inizio CRI
+CRI tracking	Tracciamento CRI
+CRI tracking updated {0} of {1} enabled physical VBI lines across both fields	Il tracciamento CRI ha aggiornato {0} di {1} righe VBI fisiche attive in entrambi i semiquadri
+CRI/FC confidence	Confidenza CRI/FC
+CRI/FC confidence {0}	Confidenza CRI/FC {0}
+CRI/FC range      {0}	Intervallo CRI/FC      {0}
+CRI/FC range threshold	Soglia dell'intervallo CRI/FC
+Ctrl/Shift selects multiple pages or subpages. Changes stay pending until Apply.	Ctrl/Maiusc seleziona più pagine o sottopagine. Le modifiche restano in sospeso fino ad Applica.
+Cyan	Ciano
+Czech/Slovak	Ceco/Slovacco
+Dark	Scuro
+Date display	Visualizzazione data
+date unavailable	data non disponibile
+Decide uncertain characters with errors learned from the tape	Decidi i caratteri incerti con gli errori appresi dal nastro
+Decode this physical VBI line from the first field	Decodifica questa riga VBI fisica dal primo semiquadro
+Decode this physical VBI line from the second field	Decodifica questa riga VBI fisica dal secondo semiquadro
+Decodes Teletext while capturing. It can be switched on again in the capture window.	Decodifica il Teletext durante la cattura. Può essere riattivata nella finestra di cattura.
+Deconvolution (pause/resume)	Deconvoluzione (pausa/riprendi)
+Deconvolution and squash never produce double width or double size, and pages show them as spaces, like a Level 1.5 receiver.	Deconvoluzione e squash non producono mai doppia larghezza o doppia dimensione, e le pagine li mostrano come spazi, come un ricevitore Livello 1.5.
+Deconvolution was aborted before any Teletext packets were recovered.	La deconvoluzione è stata interrotta prima che fosse recuperato qualsiasi pacchetto Teletext.
+Deconvolution was aborted, but {0} Teletext packets were recovered. Open or save the partial capture?	La deconvoluzione è stata interrotta, ma sono stati recuperati {0} pacchetti Teletext. Aprire o salvare la cattura parziale?
+Deconvolve	Deconvolvi
+Deconvolve the capture again to use them.	Deconvolvi di nuovo la cattura per usarli.
+Deconvolving file — {0}%	Deconvoluzione del file — {0}%
+Deconvolving file…	Deconvoluzione del file…
+Deconvolving VBI capture	Deconvoluzione della cattura VBI
+Deconvolving VBI capture — {0}	Deconvoluzione della cattura VBI — {0}
+Deconvolving with OpenCL — {0}%	Deconvoluzione con OpenCL — {0}%
+Default G0 + enhancements	G0 predefinito + estensioni
+Define object · mode 0x{0}, data 0x{1}	Definisci oggetto · modo 0x{0}, dati 0x{1}
+Delete	Elimina
+Delete current page	Elimina pagina corrente
+Delete diacritic	Elimina diacritico
+Delete teletext page	Elimina pagina teletext
+Delete this X/26 triplet	Elimina questa tripletta X/26
+Delete triplet	Elimina tripletto
+deplo-trr: a fork of TeletextRecoveReese	deplo-trr: un fork di TeletextRecoveReese
+Details: THIRD_PARTY_NOTICES.md	Dettagli: THIRD_PARTY_NOTICES.md
+Detect rotating pages with the same address	Rileva pagine a rotazione con lo stesso indirizzo
+Device default (no DirectShow crossbar)	Predefinito del dispositivo (nessun crossbar DirectShow)
+Device default / automatic	Predefinito del dispositivo / automatico
+Diacritics: off	Diacritici: off
+Diacritics: on	Diacritici: attivi
+DirectShow capture is available on Windows.	L'acquisizione DirectShow è disponibile su Windows.
+DirectShow device '{0}' is no longer available.	Il dispositivo DirectShow '{0}' non è più disponibile.
+DirectShow driver	Driver DirectShow
+DirectShow live video · frame {0} · {1}×{2}	Video dal vivo DirectShow · fotogramma {0} · {1}×{2}
+DirectShow preview frame failed: {0}	Fotogramma di anteprima DirectShow non riuscito: {0}
+DirectShow preview is available on Windows.	L'anteprima DirectShow è disponibile su Windows.
+DirectShow preview unavailable: {0}	Anteprima DirectShow non disponibile: {0}
+DirectShow preview will appear after a capture device is selected.	L'anteprima DirectShow apparirà dopo aver selezionato un dispositivo di acquisizione.
+DirectShow returned an empty VIDEOINFOHEADER.	DirectShow ha restituito un VIDEOINFOHEADER vuoto.
+DirectShow VBI capture is available on Windows.	L'acquisizione VBI DirectShow è disponibile su Windows.
+Disable double height	Disattiva doppia altezza
+Disable double width	Disattiva doppia larghezza
+Disable video preview in live VBI capture	Disattiva l'anteprima video nella cattura VBI dal vivo
+Disabled	Disattivato
+Discard	Scarta
+Discard all	Scarta tutto
+Discard subpages above	Scarta le sottopagine oltre
+Display attributes · data 0x{0}	Attributi di visualizzazione · dati 0x{0}
+Do not store raw VBI data	Non memorizzare i dati VBI grezzi
+dot above	punto sopra
+dot below	punto sotto
+double acute	doppio acuto
+Double height	Doppia altezza
+Double size	Doppia dimensione
+Double width	Doppia larghezza
+DRCS character · 0x{0}	Carattere DRCS · 0x{0}
+DRCS mode · data 0x{0}	Modo DRCS · dati 0x{0}
+Driver reported	Rilevato dal driver
+Driver settings detected	Impostazioni del driver rilevate
+DVB teletext import currently requires a local transport-stream file.	L'importazione del teletext DVB richiede attualmente un file transport stream locale.
+DVB teletext imported	Teletext DVB importato
+d{0} t{1} · Hamming 24/18 decoding error	d{0} t{1} · Errore di decodifica Hamming 24/18
+e.g. SAA7131	es. SAA7131
+Edit	Modifica
+Edit capture card preset	Modifica preset della scheda di acquisizione
+Edit…	Modifica…
+Elapsed 00:00:00   Expected: calculating…	Trascorso 00:00:00   Previsto: calcolo in corso…
+Elapsed {0}   Device {1} Hz · {2} samples/line · {3} lines/frame{4}	Trascorso {0}   Dispositivo {1} Hz · {2} campioni/riga · {3} righe/fotogramma{4}
+Elapsed {0}   Expected {1}   Remaining {2}	Trascorso {0}   Previsto {1}   Rimanente {2}
+Elapsed {0}   Expected: calculating…	Trascorso {0}   Previsto: calcolo in corso…
+Enable CRI start detection for each line that should be tracked.	Attiva il rilevamento dell'inizio CRI per ogni riga da tracciare.
+Enable double height	Attiva doppia altezza
+Enable double width	Attiva doppia larghezza
+Encoding with {0}…	Codifica con {0}…
+Encoding {0} of {1} seconds…	Codifica di {0} secondi su {1}…
+End box	Fine riquadro
+End enhancement data; local objects follow	Fine dei dati di estensione; seguono oggetti locali
+End enhancement data; no local objects follow	Fine dei dati di estensione; nessun oggetto locale segue
+End last local object	Fine dell'ultimo oggetto locale
+End last object on last page	Fine dell'ultimo oggetto sull'ultima pagina
+End last object; intermediate object data follow	Fine dell'ultimo oggetto; seguono dati di oggetti intermedi
+End local object; more local objects follow	Fine dell'oggetto locale; seguono altri oggetti locali
+End new background (black)	Fine nuovo sfondo (nero)
+End object on last page; more objects follow	Fine dell'oggetto sull'ultima pagina; seguono altri oggetti
+End object; more objects follow	Fine dell'oggetto; seguono altri oggetti
+End: 	Fine: 
+Enter a card preset name.	Inserisci un nome per il preset della scheda.
+Enter hexadecimal page and subpage numbers.	Inserisci i numeri di pagina e sottopagina in esadecimale.
+Equalize line levels	Equalizza i livelli delle righe
+Escape / switch character set	Escape / cambia set di caratteri
+Estonian	Estone
+Every word is checked against Italian word frequencies; misread letters are corrected when the readings and the errors learned from the tape make another word clearly more likely (tecnjche -> tecniche). Also spaces read as @.	Ogni parola viene confrontata con le frequenze delle parole italiane; le lettere lette male vengono corrette quando le letture e gli errori appresi dal nastro rendono chiaramente più probabile un'altra parola (tecnjche -> tecniche). Corregge anche gli spazi letti come @.
+Every X/26 character on the squashed pages is shown.	Viene mostrato ogni carattere X/26 delle pagine squash.
+Every X/26 character on this page is shown.	Viene mostrato ogni carattere X/26 di questa pagina.
+Export _screenshot...	Esporta _screenshot...
+Export _single page...	Esporta pagina _singola...
+Export _video...	Esporta _video...
+Export broadcast service packets	Esporta i pacchetti del servizio di trasmissione
+Export current teletext page as PNG	Esporta la pagina teletext corrente come PNG
+Export current teletext page as T42	Esporta la pagina teletext corrente come T42
+Export packets CSV…	Esporta pacchetti CSV…
+Export screenshot	Esporta screenshot
+Export screenshot…	Esporta screenshot…
+Export single page…	Esporta pagina singola…
+Export T42 page	Esporta pagina T42
+Export teletext video	Esporta video teletext
+Export video	Esporta video
+Export video…	Esporta video…
+Exported {0} of {1} images.\n\n{2}	Esportate {0} immagini su {1}.\n\n{2}
+Exported {0} PNG images to the selected folder.	Esportate {0} immagini PNG nella cartella selezionata.
+Exporting 0 of {0}...	Esportazione di 0 su {0}...
+Exporting video	Esportazione video
+Exporting {0} of {1}...	Esportazione di {0} su {1}...
+Exporting {0} page(s) with FFmpeg.	Esportazione di {0} pagine con FFmpeg.
+Extra thickness	Spessore extra
+Fast preview	Anteprima veloce
+Fastext and CRC toolbar	Barra degli strumenti Fastext e CRC
+FFmpeg did not report any video encoders.	FFmpeg non ha segnalato alcun encoder video.
+FFmpeg encoder detection failed	Rilevamento degli encoder FFmpeg non riuscito
+FFmpeg encoding failed.	Codifica FFmpeg non riuscita.
+FFmpeg export requires a local output file.	L'esportazione con FFmpeg richiede un file di output locale.
+FFmpeg is required for video export. If FFmpeg is installed but was not detected, set its location in Preferences.	FFmpeg è necessario per l'esportazione video. Se FFmpeg è installato ma non è stato rilevato, imposta il suo percorso nelle Preferenze.
+FFmpeg is required to display the live video preview.	FFmpeg è necessario per mostrare l'anteprima video dal vivo.
+FFmpeg path	Percorso di FFmpeg
+FFmpeg required	FFmpeg richiesto
+FFmpeg was found at the configured location.	FFmpeg è stato trovato nel percorso configurato.
+FFmpeg was found in PATH.	FFmpeg è stato trovato nel PATH.
+FFmpeg was not detected. Select its executable if it is installed.	FFmpeg non è stato rilevato. Seleziona il suo eseguibile se è installato.
+Field 1	Semiquadro 1
+Field 2	Semiquadro 2
+Field lines       {0}	Righe del semiquadro       {0}
+Field range	Intervallo di semiquadri
+Field range       {0}–{1} (end exclusive)	Intervallo di semiquadri       {0}–{1} (fine esclusa)
+Field range must be non-empty and fit inside the number of field lines.	L'intervallo di semiquadri non deve essere vuoto e deve rientrare nel numero di righe del semiquadro.
+field {0}	semiquadro {0}
+File deconvolution paused	Deconvoluzione del file in pausa
+Find	Trova
+Find all	Trova tutto
+Find in all _pages...	Trova in tutte le _pagine...
+Find in all pages	Trova in tutte le pagine
+Find in all pages…	Trova in tutte le pagine…
+Find page…	Trova pagina…
+Find…	Trova…
+Fine-tunes signal alignment. Positive values sample later.	Regola con precisione l'allineamento del segnale. I valori positivi campionano più tardi.
+Flash	Lampeggiante
+Font style (Level 3.5) · data 0x{0}	Stile del font (Level 3.5) · dati 0x{0}
+Fonts	Font
+Font…	Carattere…
+for tapes whose first VBI lines replay darker	per nastri le cui prime righe VBI risultano più scure
+Foreground colour · data 0x{0}	Colore di primo piano · dati 0x{0}
+Format-agnostic: the clock position is learned from the stream. Each page gets the time of its last complete reception.	Indipendente dal formato: la posizione dell'orologio viene appresa dal flusso. Ogni pagina riceve l'ora della sua ultima ricezione completa.
+Found {0} capture interface(s).	Trovate {0} interfacce di acquisizione.
+Found {0} DirectShow video capture device(s). VBI-pin validation occurs when the live transport is opened.	Trovati {0} dispositivi di acquisizione video DirectShow. La validazione del pin VBI avviene all'apertura del trasporto dal vivo.
+Found {0} Linux VBI device(s).	Trovati {0} dispositivi VBI Linux.
+Frame {0} · F{1} · levels {2}–{3} · CRI {4}–{5}	Fotogramma {0} · F{1} · livelli {2}–{3} · CRI {4}–{5}
+Frames {0}   Lines {1}   Teletext {2}   Packets {3}	Fotogrammi {0}   Righe {1}   Teletext {2}   Pacchetti {3}
+French	Francese
+From _file...	Da _file...
+From _TCP stream...	Da flusso _TCP...
+From file…	Da file…
+From TCP stream…	Da flusso TCP…
+Full	Completo
+Full (channel-date-start-end-CRC32)	Completo (canale-data-inizio-fine-CRC32)
+Full broadcast	Trasmissione completa
+full broadcast	trasmissione completa
+Full broadcast capture is read-only	La cattura della trasmissione completa è di sola lettura
+Full broadcast detected	Trasmissione completa rilevata
+full broadcast slots remain loaded; 	slot della trasmissione completa restano caricati; 
+Full broadcast — DVB teletext · PID 0x{0}	Trasmissione completa — teletext DVB · PID 0x{0}
+Full broadcast — repairs applied in selected range	Trasmissione completa — riparazioni applicate nell'intervallo selezionato
+Full broadcast — {0}	Trasmissione completa — {0}
+Full-row colour · data 0x{0}	Colore a riga intera · dati 0x{0}
+Full-screen colour · data 0x{0}	Colore a schermo intero · dati 0x{0}
+G0 _subset	_Sottoinsieme G0
+G0 character {0} (Level 1.5) · {1} → {2}	Carattere G0 {0} (Level 1.5) · {1} → {2}
+G0 character · 0x{0}	Carattere G0 · 0x{0}
+G0 subset	Sottoinsieme G0
+G1 block-mosaic character · 0x{0}	Carattere a mosaico a blocchi G1 · 0x{0}
+G2 supplementary character (Level 1.5) · 0x{0}	Carattere supplementare G2 (Level 1.5) · 0x{0}
+G3 smooth-mosaic character (Level 1.5) · 0x{0}	Carattere a mosaico morbido G3 (Level 1.5) · 0x{0}
+G3 smooth-mosaic character (Level 2.5) · 0x{0}	Carattere a mosaico morbido G3 (Level 2.5) · 0x{0}
+German	Tedesco
+Green	Verde
+Group receptions by content instead of subcode	Raggruppa le ricezioni per contenuto anziché per sottocodice
+HD (1080 px high)	HD (altezza 1080 px)
+Headers waiting…	Intestazioni in attesa…
+Headers {0} ok / {1} rejected   	Intestazioni {0} ok / {1} scartate   
+History: 0/0	Cronologia: 0/0
+History: {0}/{1}	Cronologia: {0}/{1}
+Hold mosaics	Mantieni mosaici
+Host VBI on TCP port	Servi VBI sulla porta TCP
+IEEE 1394 video	Video IEEE 1394
+Import	Importa
+Import _DVB teletext...	Importa teletext _DVB...
+Import _TTI teletext...	Importa teletext _TTI...
+Import DVB teletext	Importa teletext DVB
+Import DVB teletext…	Importa teletext DVB…
+Import TTI teletext	Importa teletext TTI
+Import TTI teletext…	Importa teletext TTI…
+Imported {0} pages. These files contained no TTI pages:	Importate {0} pagine. Questi file non contenevano pagine TTI:
+Imported {0} Teletext packets from {1}.	Importati {0} pacchetti Teletext da {1}.
+Importing DVB teletext	Importazione teletext DVB
+importing TTI pages	importazione pagine TTI
+Index	Indice
+Insert	Inserisci
+Interface	Interfaccia
+Interface         {0}	Interfaccia       {0}
+interlaced bottom-first	interlacciato, semiquadro inferiore per primo
+interlaced top-first	interlacciato, semiquadro superiore per primo
+Invoke object · mode 0x{0}, data 0x{1}	Invoca oggetto · modo 0x{0}, dati 0x{1}
+Italian	Italiano
+Keep infrequently received rows	Mantieni le righe ricevute di rado
+Keep text rows even when absent from most copies. May retain stray content on empty lines.	Mantiene le righe di testo anche se assenti nella maggior parte delle copie. Può conservare contenuto spurio sulle righe vuote.
+Keeps an output record for every captured line, including lines that could not be decoded	Mantiene un record di output per ogni riga catturata, comprese quelle che non è stato possibile decodificare
+Keeps the 2nd and 3rd candidate of every character, for the smart squash. Compatible with deplo-text (teletext deconvolve --soft).	Conserva il 2° e il 3° candidato di ogni carattere, per lo squash smart. Compatibile con deplo-text (teletext deconvolve --soft).
+Keeps the complete raw sample stream, either in a temporary file that can be saved when capture stops or in a file chosen before capture starts	Conserva il flusso completo di campioni grezzi, in un file temporaneo che può essere salvato al termine della cattura oppure in un file scelto prima dell'avvio della cattura
+Language	Lingua
+Last found date packet: --.--.----	Ultimo pacchetto data trovato: --.--.----
+Last found date packet: {0}	Ultimo pacchetto data trovato: {0}
+Latvian/Lithuanian	Lettone/Lituano
+Learn which characters this tape confuses (e.g. space read as @, e as j) from receptions that agree, and use it where they do not.	Apprende quali caratteri questo nastro confonde (es. spazio letto come @, e come j) dalle ricezioni concordi, e li usa dove non concordano.
+Level 1.5 diacritic — {0}	Diacritico Livello 1.5 — {0}
+Level 1.5 service (Italy): double width and double size are reception errors	Servizio Level 1.5 (Italia): doppia larghezza e doppia dimensione sono errori di ricezione
+Library	Libreria
+Light	Chiaro
+Line length       {0} samples	Lunghezza riga    {0} campioni
+Line length (samples)	Lunghezza riga (campioni)
+Line start range	Intervallo di inizio riga
+Line start range  {0}–{1} (end exclusive)	Intervallo inizio riga  {0}–{1} (fine esclusa)
+Line start range end must be greater than its start.	La fine dell'intervallo di inizio riga deve essere maggiore del suo inizio.
+Line start {0}–{1} · field {2}–{3} of {4}	Inizio riga {0}–{1} · semiquadro {2}–{3} di {4}
+Line {0}: 0	Riga {0}: 0
+Line {0}: {1}	Riga {0}: {1}
+Lines per field	Righe per semiquadro
+Lines {0}/{1}   Teletext {2}   Packets {3}	Righe {0}/{1}   Teletext {2}   Pacchetti {3}
+Lines {0}–{1}	Righe {0}–{1}
+Link pane navigation	Navigazione collegata dei riquadri
+Linux cx231xx / cx25840 drivers (ported)	Driver Linux cx231xx / cx25840 (portati)
+Linux kernel contributors	Contributori del kernel Linux
+Lists every page with a match	Elenca ogni pagina con una corrispondenza
+Live capture	Cattura dal vivo
+Live capture…	Cattura dal vivo…
+Live deconvolution	Deconvoluzione dal vivo
+Live deconvolution — {0} fps	Deconvoluzione dal vivo — {0} fps
+Live DirectShow preview · {0} · {1}	Anteprima DirectShow dal vivo · {0} · {1}
+Live positions count decoded packets.	Le posizioni dal vivo contano i pacchetti decodificati.
+Live preview · 4:3 · {0} · {1} · {2}	Anteprima dal vivo · 4:3 · {0} · {1} · {2}
+Live VBI capture	Cattura VBI dal vivo
+Live VBI capture complete	Cattura VBI dal vivo completata
+Live VBI capture failed	Cattura VBI dal vivo non riuscita
+Live VBI capture stopped automatically	Cattura VBI dal vivo interrotta automaticamente
+Live VBI — {0}	VBI dal vivo — {0}
+Live video preview (real time)	Anteprima video dal vivo (tempo reale)
+Live video preview is disabled in Options.	L'anteprima video dal vivo è disattivata nelle Opzioni.
+Loading fonts	Caricamento font
+Loading installed fonts…	Caricamento dei font installati…
+Loading... 0%	Caricamento... 0%
+Loading... {0}%	Caricamento... {0}%
+Manage squashed pages	Gestisci pagine squash
+Manage squashed pages…	Gestisci pagine squash…
+Match case	Maiuscole/minuscole
+Match diacritics	Rispetta i diacritici
+Match stable service-name characters learned from the stream; ignore clocks and page numbers.	Confronta i caratteri stabili del nome del servizio appresi dal flusso; ignora orologi e numeri di pagina.
+Matching occurrences of edited squashed pages inside the active sample range will replace the corresponding full broadcast body, enhancement and Fastext packets. Occurrences outside the range remain untouched. Original header routing, subcode/control flags, date and clock are preserved.	Le occorrenze corrispondenti delle pagine squash modificate all'interno dell'intervallo di campioni attivo sostituiranno i pacchetti di corpo, estensioni e Fastext corrispondenti della trasmissione completa. Le occorrenze fuori dall'intervallo restano invariate. Instradamento originale dell'intestazione, flag di sottocodice/controllo, data e orologio vengono preservati.
+Matroska video	Video Matroska
+Measuring the trained patterns: {0}%	Misurazione dei modelli addestrati: {0}%
+Medium	Media
+Minimum distinct body rows	Righe di corpo distinte minime
+Minimum receptions of an address	Ricezioni minime di un indirizzo
+Modified G0/G2 character set · data 0x{0}	Set di caratteri G0/G2 modificato · dati 0x{0}
+Mosaic	Mosaico
+Mosaic color	Colore mosaico
+Mosaic color: {0}	Colore mosaico: {0}
+MPEG transport streams	Transport stream MPEG
+MRAG rejected {0}   	MRAG scartati {0}   
+Name              {0}	Nome              {0}
+New background	Nuovo sfondo
+New capture card preset	Nuovo preset scheda di acquisizione
+New page	Nuova pagina
+New page number	Nuovo numero di pagina
+New teletext page	Nuova pagina teletext
+New…	Nuovo…
+Next	Successivo
+Next page	Pagina successiva
+No /dev/vbi* devices were found. Check the capture driver and device permissions.	Nessun dispositivo /dev/vbi* trovato. Controlla il driver di acquisizione e i permessi del dispositivo.
+No August VGB100 was found. Check that the card is plugged in.	Nessun August VGB100 trovato. Controlla che la scheda sia collegata.
+no clock	nessun orologio
+no clock in Format 2	nessun orologio nel Formato 2
+no diacritical	nessun diacritico
+No DirectShow video capture devices were reported by Windows.	Windows non ha segnalato alcun dispositivo di acquisizione video DirectShow.
+No empty VBI slots were detected. Packet order and packet count will still remain unchanged, but exact missing-line timing cannot be reconstructed.	Non sono stati rilevati slot VBI vuoti. L'ordine e il numero dei pacchetti resteranno comunque invariati, ma la temporizzazione esatta delle righe mancanti non può essere ricostruita.
+No IAMCrossbar filter was found for this capture device.	Nessun filtro IAMCrossbar trovato per questo dispositivo di acquisizione.
+No live VBI transport is available for this platform.	Nessun trasporto VBI dal vivo disponibile per questa piattaforma.
+No matches	Nessuna corrispondenza
+No matches for "{0}"	Nessuna corrispondenza per "{0}"
+No matching full broadcast packets needed to be changed.	Nessun pacchetto corrispondente della trasmissione completa doveva essere modificato.
+No page CRC is present in packet X/27/0	Nessun CRC di pagina presente nel pacchetto X/27/0
+No page is open	Nessuna pagina aperta
+No recoverable pages were found in the broadcast.	Nessuna pagina recuperabile trovata nella trasmissione.
+No related video interface was found.	Nessuna interfaccia video correlata trovata.
+No squashed page has X/26 enhancement packets.	Nessuna pagina squash ha pacchetti di estensioni X/26.
+No T42 packet stream was detected. Raw VBI captures should use a .vbi or .tbc extension.	Nessun flusso di pacchetti T42 rilevato. Le catture VBI grezze devono usare l'estensione .vbi o .tbc.
+No teletext descriptor metadata was present; the service was identified from valid DVB teletext data units.	Nessun metadato del descrittore teletext presente; il servizio è stato identificato dalle unità dati teletext DVB valide.
+No Teletext packets for {0} 	Nessun pacchetto Teletext per {0} 
+No Teletext packets were recovered. Check the capture-card preset and input format.	Nessun pacchetto Teletext recuperato. Controlla il preset della scheda di acquisizione e il formato di ingresso.
+No Teletext packets were recovered. Raw VBI recording was disabled for this capture.	Nessun pacchetto Teletext recuperato. La registrazione VBI grezza era disattivata per questa cattura.
+No Teletext packets were recovered. The raw VBI capture was stored to {0} for later analysis.	Nessun pacchetto Teletext recuperato. La cattura VBI grezza è stata salvata in {0} per analisi successive.
+No Teletext packets were recovered. You can still save the raw VBI capture for later analysis.	Nessun pacchetto Teletext recuperato. Puoi comunque salvare la cattura VBI grezza per analisi successive.
+No TTI pages were found in the selected files.	Nessuna pagina TTI trovata nei file selezionati.
+No valid DVB teletext service was found in the selected transport stream.	Nessun servizio teletext DVB valido trovato nel transport stream selezionato.
+No video interface belonging to this VBI device was found.	Nessuna interfaccia video appartenente a questo dispositivo VBI trovata.
+No X/26 enhancement packets on this page.	Nessun pacchetto di estensioni X/26 in questa pagina.
+No, keep Untitled	No, mantieni Senza titolo
+None	Nessuno
+Normal	Normale
+Normal size	Dimensione normale
+Not now	Non ora
+Only the active sample range was changed. All {0} 	Modificato solo l'intervallo di campioni attivo. Tutti i {0} 
+Only the VBI interface is active; video preview was not opened.	È attiva solo l'interfaccia VBI; l'anteprima video non è stata aperta.
+Only VBI interface will be opened.	Verrà aperta solo l'interfaccia VBI.
+Open _recent	Apri _recenti
+Open _squashed or single...	Apri _squash o singola...
+Open _VBI capture	Apri cattura _VBI
+Open a .t42 capture via File > Open to get started.	Per iniziare, apri una cattura .t42 da File > Apri.
+Open a full broadcast capture first.	Apri prima una cattura di trasmissione completa.
+Open broadcast stream...	Apri flusso di trasmissione...
+Open broadcast stream…	Apri flusso di trasmissione…
+Open decoded .t42	Apri .t42 decodificato
+Open partial	Apri parziale
+Open previous session	Apri sessione precedente
+Open raw VBI capture	Apri cattura VBI grezza
+Open recent	Apri recenti
+Open squashed or single…	Apri squash o singola…
+Open squashed...	Apri squash...
+Open teletext broadcast capture	Apri cattura di trasmissione teletext
+Open teletext page or squashed capture	Apri pagina teletext o cattura squash
+Open VBI capture	Apri cattura VBI
+Open VBI TCP stream	Apri flusso VBI TCP
+OpenCL — partial capture (aborted)	OpenCL — cattura parziale (interrotta)
+Opening DirectShow preview from {0}…	Apertura anteprima DirectShow da {0}…
+Opening preview from {0}…	Apertura anteprima da {0}…
+Opening video preview from {0}…	Apertura anteprima video da {0}…
+Opening {0}…	Apertura di {0}…
+Optional three-digit hexadecimal Teletext page, for example 100, 205 or 8FF	Pagina Teletext esadecimale a tre cifre facoltativa, ad esempio 100, 205 o 8FF
+Options	Opzioni
+Origin modifier · data 0x{0}	Modificatore di origine · dati 0x{0}
+Original (600 px high)	Originale (altezza 600 px)
+Original aspect (16:15)	Proporzioni originali (16:15)
+Orphan rows {0}   Repeated rows {1}	Righe orfane {0}   Righe ripetute {1}
+Other	Altro
+Overwrite teletext page	Sovrascrivi pagina teletext
+Packets: {0}	Pacchetti: {0}
+Page	Pagina
+Page (100–8FF)	Pagina (100–8FF)
+Page _bookmarks sidebar	_Barra laterale segnalibri pagine
+Page already exists	La pagina esiste già
+Page bookmark	Segnalibro pagina
+Page bookmarks (0)	Segnalibri pagine (0)
+Page bookmarks (select and copy):	Segnalibri delle pagine (seleziona e copia):
+Page bookmarks ({0})	Segnalibri delle pagine ({0})
+Page bookmarks sidebar	Barra laterale segnalibri pagine
+Page CRC stored in packet X/27/0	CRC della pagina memorizzato nel pacchetto X/27/0
+Page CRC stored in packet X/27/0. Click to copy it into the open squashed page.	CRC della pagina memorizzato nel pacchetto X/27/0. Clic per copiarlo nella pagina squash aperta.
+Page not found	Pagina non trovata
+Page position unavailable	Posizione della pagina non disponibile
+Page {0} — all subpages	Pagina {0} — tutte le sottopagine
+Page {0}{1}	Pagina {0}{1}
+Page {0}{1}, subpage {2}, already exists.	La pagina {0}{1}, sottopagina {2}, esiste già.
+Page {0}{1}, subpage {2}, already exists. Overwrite it with this new copy?	La pagina {0}{1}, sottopagina {2}, esiste già. Sovrascriverla con questa nuova copia?
+Page {0}{1}, subpage {2}, does not exist in the loaded {3}.	La pagina {0}{1}, sottopagina {2}, non esiste nel contenuto caricato ({3}).
+page {0}{1}/	pagina {0}{1}/
+Page: {0}{1}	Pagina: {0}{1}
+Pages: {0}	Pagine: {0}
+Parallel digital video	Video digitale parallelo
+Partial VBI capture opened	Cattura VBI parziale aperta
+Pass {0} of {1}: {2}%	Passaggio {0} di {1}: {2}%
+Paste	Incolla
+Path to ffmpeg	Percorso di ffmpeg
+Path to ffmpeg.exe	Percorso di ffmpeg.exe
+PDC data · 0x{0}	Dati PDC · 0x{0}
+PDC data · mode 0x{0}, data 0x{1}	Dati PDC · modo 0x{0}, dati 0x{1}
+Pending: remove {0} subpages (all copies), renumber {1} pages. Apply to update the document.	In sospeso: rimozione di {0} sottopagine (tutte le copie), rinumerazione di {1} pagine. Applica per aggiornare il documento.
+Permanently delete page {0}{1}, subpage {2}?	Eliminare definitivamente la pagina {0}{1}, sottopagina {2}?
+PNG image	Immagine PNG
+Polish	Polacco
+Portuguese/Spanish	Portoghese/Spagnolo
+Preferences	Preferenze
+Preferences…	Preferenze…
+Preparing file deconvolution…	Preparazione della deconvoluzione del file…
+Preparing OpenCL deconvolution…	Preparazione della deconvoluzione OpenCL…
+Preparing recovery…	Preparazione del recupero…
+Preserve capture timing	Preserva la temporizzazione della cattura
+Preset thresholds: std-dev {0} · signal {1} · CRI/FC range {2} · confidence {3}	Soglie del preset: dev. std {0} · segnale {1} · intervallo CRI/FC {2} · confidenza {3}
+Preview: CEEFAX-{0}-1803-2014-AB12CD34.t42	Anteprima: CEEFAX-{0}-1803-2014-AB12CD34.t42
+Preview: CEEFAX-{0}.t42	Anteprima: CEEFAX-{0}.t42
+Previous	Precedente
+Previous page	Pagina precedente
+Previous session	Sessione precedente
+Previous session found	Sessione precedente trovata
+Rapidly cycle all versions of the current page	Scorri rapidamente tutte le versioni della pagina corrente
+Raw 42-byte teletext capture	Cattura teletext grezza a 42 byte
+Raw 42-byte teletext page	Pagina teletext grezza a 42 byte
+Raw Teletext packet stream	Flusso grezzo di pacchetti Teletext
+Raw VBI	VBI grezzo
+Raw VBI captures	Catture VBI grezze
+Raw VBI input — sampled preview	Ingresso VBI grezzo — anteprima campionata
+Raw VBI preview (sampled, up to 10 fps)	Anteprima VBI grezza (campionata, fino a 10 fps)
+Raw VBI preview processing failed: {0}	Elaborazione dell'anteprima VBI grezza non riuscita: {0}
+Raw VBI preview render failed: {0}	Rendering dell'anteprima VBI grezza non riuscito: {0}
+Raw VBI recording was disabled for this capture	La registrazione VBI grezza era disattivata per questa cattura
+Raw VBI sample stream	Flusso di campioni VBI grezzo
+Reading broadcast service packets…	Lettura dei pacchetti di servizio della trasmissione…
+Reading DirectShow properties for {0}…	Lettura delle proprietà DirectShow di {0}…
+Reading {0}	Lettura di {0}
+Reading {0}…	Lettura di {0}…
+Rebuild headers (service name, date, clock) and find recording cuts	Ricostruisci le intestazioni (nome del servizio, data, orologio) e trova i tagli della registrazione
+Recording segments	Segmenti della registrazione
+Recover repeatedly observed contents as separate virtual subpages.	Recupera i contenuti osservati ripetutamente come sottopagine virtuali separate.
+Recovered by deplo-trr at every pass (smart squash with word correction)	Recuperato da deplo-trr a ogni passaggio (squash smart con correzione delle parole)
+Recovered text	Testo recuperato
+Recovered {0} packets from {1} detected Teletext lines.\nOpenCL device: {2}	Recuperati {0} pacchetti da {1} righe Teletext rilevate.\nDispositivo OpenCL: {2}
+Recovered {0} Teletext packets using the driver-reported VBI format. Create a reusable capture-card preset with the detected sample rate, line length and field count?	Recuperati {0} pacchetti Teletext usando il formato VBI riportato dal driver. Creare un preset di scheda di acquisizione riutilizzabile con la frequenza di campionamento, la lunghezza di riga e il numero di semiquadri rilevati?
+Recovered {0} Teletext packets. Raw VBI recording was disabled; open the decoded stream or discard everything.	Recuperati {0} pacchetti Teletext. La registrazione VBI grezza era disattivata; apri il flusso decodificato o scarta tutto.
+Recovered {0} Teletext packets. The raw VBI capture was stored to {1}. Open the decoded stream or discard it.	Recuperati {0} pacchetti Teletext. La cattura VBI grezza è stata salvata in {1}. Apri il flusso decodificato o scartala.
+Recovered {0} Teletext packets. You can save the raw VBI capture, then open the decoded stream or discard everything.	Recuperati {0} pacchetti Teletext. Puoi salvare la cattura VBI grezza, poi aprire il flusso decodificato o scartare tutto.
+Recovery filters	Filtri di recupero
+Red	Rosso
+Redo	Ripeti
+Refresh	Aggiorna
+Release mosaics	Rilascia mosaici
+Remove hidden X/26 characters	Rimuovi i caratteri X/26 nascosti
+Remove hidden X/26 characters from all pages...	Rimuovi i caratteri X/26 nascosti da tutte le pagine...
+Remove hidden X/26 characters from all pages…	Rimuovi i caratteri X/26 nascosti da tutte le pagine…
+Remove selected pages	Rimuovi pagine selezionate
+Remove selected subpages	Rimuovi sottopagine selezionate
+Remove X/26 characters that are not shown on this page	Rimuovi i caratteri X/26 non visibili in questa pagina
+Removed {0} hidden X/26 triplet(s) from {1} page(s). Each page can be restored with Undo.	Rimosse {0} triplette X/26 nascoste da {1} pagine. Ogni pagina può essere ripristinata con Annulla.
+Rendering video frames…	Rendering dei fotogrammi video…
+Renumber	Rinumera
+Require service-name header match	Richiedi la corrispondenza dell'intestazione del nome del servizio
+Reserved mode 0x{0} · data 0x{1}	Modo riservato 0x{0} · dati 0x{1}
+Reset all	Reimposta tutto
+Reset changes	Annulla modifiche
+Resolution	Risoluzione
+Restart deplo-trr to change the language of the interface.	Riavvia deplo-trr per cambiare la lingua dell'interfaccia.
+Reveal	Rivela
+RGB video	Video RGB
+Roll: off	Scorrimento: off
+Roll: on	Roll: attivo
+Romanian	Rumeno
+Sample rate       {0} Hz	Campionamento     {0} Hz
+Sample rate (Hz)	Frequenza di campionamento (Hz)
+Sample type	Tipo di campione
+Sample type       {0}	Tipo di campione       {0}
+Sample {0} of {1}  ·  	Campione {0} di {1}  ·  
+Sampling offset	Offset di campionamento
+Save	Salva
+Save _as...	Salva _con nome...
+Save _captured stream...	Salva flusso _catturato...
+Save as…	Salva con nome…
+Save captured full broadcast stream	Salva flusso catturato della trasmissione completa
+Save captured stream	Salva flusso catturato
+Save captured stream…	Salva flusso catturato…
+Save decoded .t42…	Salva .t42 decodificato…
+Save decoded live capture	Salva cattura dal vivo decodificata
+Save decoded live capture?	Salvare la cattura dal vivo decodificata?
+Save deconvolved capture	Salva cattura deconvoluta
+Save deconvolved T42 capture (Cancel to keep Untitled)	Salva cattura T42 deconvoluta (Annulla per mantenere Senza titolo)
+Save deconvolved T42 capture (Cancel to open without saving)	Salva cattura T42 deconvoluta (Annulla per aprire senza salvare)
+Save raw VBI capture	Salva cattura VBI grezza
+Save repaired captured stream	Salva flusso catturato riparato
+Save repaired captured stream…	Salva flusso catturato riparato…
+Save selected full broadcast sample range	Salva intervallo di campioni selezionato della trasmissione completa
+Save selected sample range	Salva intervallo di campioni selezionato
+Save selected sample range…	Salva intervallo di campioni selezionato…
+Save squashed T42 capture	Salva cattura T42 squash
+Save teletext video	Salva video teletext
+Save VBI again…	Salva di nuovo VBI…
+Save VBI file…	Salva file VBI…
+Saved {0} next to the capture.\n\n{1}	Salvato {0} accanto alla cattura.\n\n{1}
+Save…	Salva…
+Screenshot export failed	Esportazione dello screenshot non riuscita
+Search every page with Find all	Cerca in ogni pagina con Trova tutto
+Search fonts...	Cerca font...
+Search the text on the current page	Cerca il testo nella pagina corrente
+Searching for capture interfaces…	Ricerca delle interfacce di acquisizione…
+Searching for DVB teletext services…	Ricerca dei servizi teletext DVB…
+Searching… 0%	Ricerca… 0%
+Searching… {0}%	Ricerca… {0}%
+Secondary G0 subset	Sottoinsieme G0 secondario
+Seconds per page	Secondi per pagina
+Select _all	Seleziona _tutto
+Select a page in the squashed document first.	Seleziona prima una pagina nel documento squash.
+Select a preset to see its capture parameters.	Seleziona un preset per vedere i suoi parametri di cattura.
+Select all	Seleziona tutto
+Select all subpages	Seleziona tutte le sottopagine
+Select FFmpeg executable	Seleziona l'eseguibile FFmpeg
+Select full broadcast sample range	Seleziona intervallo di campioni della trasmissione completa
+Select full broadcast sample range...	Seleziona intervallo di campioni della trasmissione completa...
+Select full broadcast sample range…	Seleziona intervallo di campioni della trasmissione completa…
+Select the squashed stream of this capture	Seleziona il flusso squash di questa cattura
+Selected {0} samples and 	Selezionati {0} campioni e 
+Selects the trained signal patterns for the recording format.	Seleziona i modelli di segnale addestrati per il formato di registrazione.
+Select…	Seleziona…
+Separated mosaic	Mosaico separato
+Separated mosaic graphics	Grafica a mosaico separato
+Separated mosaics	Mosaici separati
+sequential bottom/top	sequenziale basso/alto
+sequential top/bottom	sequenziale alto/basso
+Serbian/Croatian/Slovenian (Yugoslav)	Serbo/Croato/Sloveno (jugoslavo)
+Serial digital video	Video digitale seriale
+Set active position (Level 1.5) · row {0}, column {1}	Imposta posizione attiva (Livello 1.5) · riga {0}, colonna {1}
+Show deconvolved page	Mostra pagina deconvoluta
+Show in full broadcast	Mostra nella trasmissione completa
+Show in squashed	Mostra nello squash
+Showing the latest {0}; {1} older packets are in the captured T42 stream. 	Mostrati gli ultimi {0}; altri {1} pacchetti precedenti sono nel flusso T42 catturato. 
+Signal level threshold	Soglia del livello del segnale
+Signal threshold  {0}	Soglia segnale  {0}
+Size	Dimensione
+Smart recovery	Recupero smart
+Squash recovery failed	Recupero squash non riuscito
+Squashed	Squash
+squashed capture	cattura squash
+Squashed page	Pagina squash
+Squashed page {0}{1} — select two subpages to exchange their addresses.	Pagina squash {0}{1} — seleziona due sottopagine per scambiarne gli indirizzi.
+Squashed page — {0}	Pagina squash — {0}
+Squashed repairs applied	Riparazioni squash applicate
+Squashed/single	Squash/singola
+Standard decimal page numbers only (100–899)	Solo numeri di pagina decimali standard (100–899)
+Start box	Inizio riquadro
+Start capture	Avvia cattura
+Start new background	Inizio nuovo sfondo
+Start new session	Avvia nuova sessione
+Start: 	Inizio: 
+Starting…	Avvio…
+Status parity errors: {0} (�).	Errori di parità dello stato: {0} (�).
+Status: 	Stato: 
+Std-dev threshold	Soglia deviazione standard
+Std-dev threshold {0}	Soglia deviazione standard {0}
+Steady	Fisso
+Stop after no Teletext packets for	Interrompi dopo assenza di pacchetti Teletext per
+Stop capture	Interrompi cattura
+Stopping live capture…	Interruzione della cattura dal vivo…
+Store raw VBI capture	Memorizza cattura VBI grezza
+Store raw VBI to specific location	Memorizza VBI grezzo in una posizione specifica
+Store raw VBI to temp file to save later	Memorizza VBI grezzo in un file temporaneo da salvare dopo
+Streams the raw VBI to receivers on the local network; open it there with Open VBI TCP stream	Trasmette il VBI grezzo ai ricevitori della rete locale; aprilo da lì con Apri flusso VBI TCP
+Stretch to 4:3	Adatta a 4:3
+Subcodes are often misread on bad tapes: separates mixed subpages, merges split ones and assigns unique subcodes. Replaces rotating page detection.	I subcode sono spesso letti male sui nastri rovinati: separa le sottopagine mescolate, unisce quelle divise e assegna subcode univoci. Sostituisce il rilevamento delle pagine rotanti.
+Subpage (0000–3F7F)	Sottopagina (0000–3F7F)
+Subpage {0}	Sottopagina {0}
+Subpage: {0}	Sottopagina: {0}
+Subpages	Sottopagine
+Suppress _flash	Sopprimi _lampeggio
+Suppress flash	Sopprimi lampeggio
+Swap	Scambia
+Swap subpages	Scambia sottopagine
+Swap subpages...	Scambia sottopagine...
+Swedish/Finnish/Hungarian	Svedese/Finlandese/Ungherese
+T42 page export failed	Esportazione della pagina T42 non riuscita
+T42 teletext captures	Catture teletext T42
+T_rain tape patterns...	Addest_ra modelli del nastro...
+Tape format	Formato del nastro
+Tape-trained patterns: {0}	Modelli addestrati sul nastro: {0}
+TBC file	File TBC
+TBC-VBI file	File TBC-VBI
+Teletext level	Livello teletext
+Teletext service	Servizio teletext
+TeletextRecoveReese or Oxide RF VBI server	Server VBI TeletextRecoveReese o Oxide RF
+TeletextRecoveReese X/26 packet diagnostics	Diagnostica dei pacchetti X/26 di TeletextRecoveReese
+Test mode: fixed 64 / 28 / 0.35 thresholds; line offsets are ignored.	Modalità test: soglie fisse 64 / 28 / 0.35; gli offset di riga vengono ignorati.
+Text on the page	Testo nella pagina
+The 2nd and 3rd candidates of every character from the deconvolution decide between disagreeing receptions of subpages received at most twice.	Il 2° e il 3° candidato di ogni carattere dalla deconvoluzione decidono tra ricezioni discordanti di sottopagine ricevute al massimo due volte.
+The decoded full broadcast is open as Untitled. Use Save captured stream to save it as a T42 file.	La trasmissione completa decodificata è aperta come Senza titolo. Usa Salva flusso catturato per salvarla come file T42.
+The decoded full stream is open as Untitled ({0} packets). Save it as a .t42 file?	Il flusso completo decodificato è aperto come Senza titolo ({0} pacchetti). Salvarlo come file .t42?
+The DirectShow driver returned an invalid raw VBI format.	Il driver DirectShow ha restituito un formato VBI grezzo non valido.
+The DirectShow preview did not negotiate VIDEOINFOHEADER/RGB32.	L'anteprima DirectShow non ha negoziato VIDEOINFOHEADER/RGB32.
+The DirectShow VBI output pin disappeared while opening capture.	Il pin di uscita VBI DirectShow è scomparso durante l'apertura della cattura.
+The edited Squashed pages have not been saved. Save them before {0}?	Le pagine squash modificate non sono state salvate. Salvarle prima di {0}?
+The full broadcast contains {0} empty VBI slots; every slot will remain at exactly the same index.	La trasmissione completa contiene {0} slot VBI vuoti; ogni slot resterà esattamente allo stesso indice.
+The header clock shows {0} continuous segments (pauses, cuts or channel changes):	Il clock dell'intestazione mostra {0} segmenti continui (pause, tagli o cambi di canale):
+The installed font list could not be loaded: {0}	Impossibile caricare l'elenco dei font installati: {0}
+The live video branch did not negotiate RGB32 VIDEOINFOHEADER.	Il ramo video dal vivo non ha negoziato RGB32 VIDEOINFOHEADER.
+The live video branch returned an empty VIDEOINFOHEADER.	Il ramo video dal vivo ha restituito un VIDEOINFOHEADER vuoto.
+The open squashed stream	Il flusso squash aperto
+The opened source file will not be overwritten. Repairs stay in memory and can be saved explicitly as a repaired captured stream.	Il file sorgente aperto non verrà sovrascritto. Le riparazioni restano in memoria e possono essere salvate esplicitamente come flusso catturato riparato.
+The output file cannot be the same as the source VBI capture.	Il file di output non può coincidere con la cattura VBI sorgente.
+The recovered stream is empty.	Il flusso recuperato è vuoto.
+The recovered text of this capture is used as truth: every reception that resembles it teaches the deconvolution how this tape distorts each character. By default deplo-trr recovers it itself at every pass, with the smart squash and word correction, so each pass learns from a better text.	Il testo recuperato di questa cattura è usato come riferimento: ogni ricezione che gli somiglia insegna alla deconvoluzione come il nastro distorce ogni carattere. Per impostazione predefinita deplo-trr lo recupera da solo a ogni passaggio, con lo squash smart e la correzione delle parole, così ogni passaggio impara da un testo migliore.
+The selected destination is not a local file.	La destinazione selezionata non è un file locale.
+The selected DirectShow crossbar is no longer available.	Il crossbar DirectShow selezionato non è più disponibile.
+The selected DirectShow crossbar is unavailable.	Il crossbar DirectShow selezionato non è disponibile.
+The selected FFmpeg location will be used after saving preferences.	La posizione di FFmpeg selezionata verrà usata dopo il salvataggio delle preferenze.
+The selected file no longer exists and was removed from Open recent.	Il file selezionato non esiste più ed è stato rimosso da Apri recenti.
+The squashed stream will open in the editable left pane.	Il flusso squash verrà aperto nel riquadro sinistro modificabile.
+The Untitled full broadcast contains {0} captured packets. Save it before closing?	La trasmissione completa Senza titolo contiene {0} pacchetti catturati. Salvarla prima di chiudere?
+The VBI pin does not advertise a raw VBI waveform format.	Il pin VBI non annuncia un formato d'onda VBI grezzo.
+The video export was cancelled.	L'esportazione del video è stata annullata.
+There are no pages to export.	Non ci sono pagine da esportare.
+There is no current page to export.	Non c'è nessuna pagina corrente da esportare.
+This can take a moment on systems with many fonts.	Può richiedere un momento sui sistemi con molti font.
+This capture device does not expose a DirectShow VBI output pin. Live VBI capture is unavailable.	Questo dispositivo di acquisizione non espone un pin di uscita VBI DirectShow. La cattura VBI dal vivo non è disponibile.
+This file contains multiple versions of the same page and appears to be a full broadcast capture. It has been opened in the read-only full broadcast view.	Questo file contiene più versioni della stessa pagina e sembra una cattura di trasmissione completa. È stato aperto nella vista della trasmissione completa in sola lettura.
+This squashed page needs at least two subpages to swap.	Questa pagina squash richiede almeno due sottopagine da scambiare.
+Thresholds: std-dev {0} · signal {1} · CRI/FC range {2} · confidence {3}	Soglie: dev. std {0} · segnale {1} · intervallo CRI/FC {2} · confidenza {3}
+time unavailable	ora non disponibile
+To restore and edit Teletext pages, choose Page > Create squashed stream. 	Per ripristinare e modificare le pagine Teletext, scegli Pagina > Crea flusso squash. 
+Toolbar on _bottom	Barra degli strumenti in _basso
+Toolbar on bottom	Barra degli strumenti in basso
+top field	semiquadro superiore
+Train	Addestra
+Train tape patterns	Addestra modelli del nastro
+Train tape patterns: select the raw VBI capture	Addestra modelli del nastro: seleziona la cattura VBI grezza
+Train tape patterns…	Addestra modelli del nastro…
+Training passes (each a full deconvolution)	Passaggi di addestramento (ognuno una deconvoluzione completa)
+Training requires a local file.	L'addestramento richiede un file locale.
+TTI teletext pages	Pagine teletext TTI
+Turkish	Turco
+TV tuner	Sintonizzatore TV
+UI scaling	Scala dell'interfaccia
+uncorrectable triplet	tripletto non correggibile
+Undo	Annulla
+Unsaved captured stream	Flusso catturato non salvato
+Unsaved pages	Pagine non salvate
+Untitled	Senza titolo
+Unused	Non usato
+Updated {0} packet occurrence(s) across 	Aggiornate {0} occorrenze di pacchetto in 
+USB video	Video USB
+Use File > Save repaired captured stream to save the repaired copy.	Usa File > Salva flusso catturato riparato per salvare la copia riparata.
+Use Find all and choose a page	Usa Trova tutto e scegli una pagina
+Use soft deconvolution candidates (.soft file found)	Usa i candidati morbidi della deconvoluzione (file .soft trovato)
+Use soft deconvolution candidates (no .soft file for this broadcast)	Usa i candidati morbidi della deconvoluzione (nessun file .soft per questa trasmissione)
+Use tape-trained patterns (.patterns) next to VBI captures	Usa i modelli addestrati sul nastro (.patterns) accanto alle catture VBI
+User preset	Preset utente
+Usermode libusb driver.	Driver libusb in modalità utente.
+Usermode libusb driver. The card needs the WinUSB driver (for example installed with Zadig).	Driver libusb in modalità utente. La scheda richiede il driver WinUSB (ad esempio installato con Zadig).
+V4L2 driver	Driver V4L2
+VBI capture card configurations	Configurazioni delle schede di acquisizione VBI
+VBI deconvolution	Deconvoluzione VBI
+VBI deconvolution aborted	Deconvoluzione VBI interrotta
+VBI deconvolution complete	Deconvoluzione VBI completata
+VBI deconvolution currently requires a local file.	La deconvoluzione VBI richiede attualmente un file locale.
+VBI deconvolution failed	Deconvoluzione VBI non riuscita
+VBI interface	Interfaccia VBI
+VBI output detected. Inputs and analogue TV standards are reported by the DirectShow driver.	Uscita VBI rilevata. Ingressi e standard TV analogici sono indicati dal driver DirectShow.
+VBI output detected: {0}. Inputs and analogue TV standards are reported by the DirectShow driver.	Uscita VBI rilevata: {0}. Ingressi e standard TV analogici sono indicati dal driver DirectShow.
+VBI-only TBC server (trusted LAN)	Server TBC solo VBI (LAN fidata)
+VGB100 live video · frame {0} · {1}×{2}	Video dal vivo VGB100 · fotogramma {0} · {1}×{2}
+VHS (composite)	VHS (composito)
+VHS (RF tap)	VHS (presa RF)
+vhs-teletext (tape patterns, OpenCL matcher)	vhs-teletext (modelli del nastro, matcher OpenCL)
+Video encoder	Codificatore video
+Video export aborted	Esportazione video interrotta
+Video export complete	Esportazione video completata
+Video export failed	Esportazione video non riuscita
+Video export is available for a squashed capture.	L'esportazione video è disponibile per una cattura squash.
+Video frame {0} · {1}×{2} · {3} · {4}	Fotogramma video {0} · {1}×{2} · {3} · {4}
+Video input	Ingresso video
+Video preview does not support pixel format {0}.	L'anteprima video non supporta il formato pixel {0}.
+Video preview frame failed: {0}	Fotogramma dell'anteprima video non riuscito: {0}
+Video preview render failed: {0}	Rendering dell'anteprima video non riuscito: {0}
+Video preview unavailable: {0}	Anteprima video non disponibile: {0}
+Video preview will appear after a VBI interface is selected.	L'anteprima video apparirà dopo la selezione di un'interfaccia VBI.
+Video saved to:\n{0}	Video salvato in:\n{0}
+Video standard	Standard video
+View	Visualizza
+Waiting for the first raw VBI frame…	In attesa del primo fotogramma VBI grezzo…
+Waiting for the first raw YUV video frame…	In attesa del primo fotogramma video YUV grezzo…
+Waiting for the next DirectShow video frame…	In attesa del prossimo fotogramma video DirectShow…
+Weight	Peso
+When off, c also finds č and ć	Se disattivato, c trova anche č e ć
+White	Bianco
+Write soft candidates (.soft) next to deconvolved captures	Scrivi i candidati morbidi (.soft) accanto alle catture deconvolute
+X/26 _enhancements sidebar	Barra laterale _estensioni X/26
+X/26 enhancements (0)	Estensioni X/26 (0)
+X/26 enhancements sidebar	Barra laterale estensioni X/26
+X/26: {0} packet(s), {1} triplet(s)	X/26: {0} pacchetti, {1} tripletti
+Yellow	Giallo
+Yes	Sì
+{0}  ·  packet {1}	{0}  ·  pacchetto {1}
+{0} (copy {1})	{0} (copia {1})
+{0} (copy)	{0} (copia)
+{0} (Custom)	{0} (personalizzato)
+{0} (Level 1.5)	{0} (Livello 1.5)
+{0} - Untitled	{0} - Senza titolo
+{0} empty line-aware slots, stayed in their original positions. 	{0} slot vuoti basati sulle righe, rimasti nelle posizioni originali. 
+{0} Hz · {1} samples · {2}	{0} Hz · {1} campioni · {2}
+{0} is no longer connected.	{0} non è più connesso.
+{0} matches	{0} corrispondenze
+{0} matching page transmission(s).	{0} trasmissioni di pagina corrispondenti.
+{0} minutes	{0} minuti
+{0} of 	{0} di 
+{0} of characters read as recovered 	{0} di caratteri letti come recuperati 
+{0} packet slots.	{0} slot di pacchetto.
+{0} service packets, in stream order. 	{0} pacchetti di servizio, in ordine di flusso. 
+{0} target page	{0} pagina di destinazione
+{0} target subpage	{0} sottopagina di destinazione
+{0} unsupported 	{0} non supportati 
+{0} · no related video interface was found.	{0} · nessuna interfaccia video correlata trovata.
+{0} · page {1}{2} · type {3}	{0} · pagina {1}{2} · tipo {3}
+{0} · PID 0x{1} — Pages: {2}	{0} · PID 0x{1} — Pagine: {2}
+{0} · video interface {1}	{0} · interfaccia video {1}
+{0} — live capture	{0} — cattura dal vivo
+{0} — live deconvolution	{0} — deconvoluzione dal vivo
+{0} — live — {1}{2}-{3} — {4} packets	{0} — dal vivo — {1}{2}-{3} — {4} pacchetti
+{0} — Pages: {1}	{0} — Pagine: {1}
+{0}\nStatus: {1}\n{2}	{0}\nStato: {1}\n{2}
+{0}{1} of {2}	{0}{1} di {2}
+E_xit	_Esci
+_About	_Informazioni
+_Copy	_Copia
+_Edit	_Modifica
+_Find...	_Trova...
+_Font...	_Carattere...
+_Help	_Aiuto
+_Insert	_Inserisci
+_Options	_Opzioni
+_Page	_Pagina
+_Paste	_Incolla
+_Preferences...	_Preferenze...
+_Redo	_Ripeti
+_Reveal	_Rivela
+_Save	_Salva
+_Undo	_Annulla
+_View	_Visualizza
+Help	Aiuto
+Page {0} · subpage {1}	Pagina {0} · sottopagina {1}
