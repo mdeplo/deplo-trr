@@ -26,6 +26,13 @@ public sealed class RecoverySquashOptions
     /// <summary>Teletext Level 1.5 service: recovered rows never contain double
     /// width or double size attributes (see <see cref="TeletextLevel15"/>).</summary>
     public bool Level15 { get; init; }
+    /// <summary>Soft deconvolution candidates aligned with the broadcast packets
+    /// (see <see cref="TeletextSoftCandidates"/>). Used with
+    /// <see cref="UseLearnedConfusions"/> on subpages received at most twice.</summary>
+    public TeletextSoftCandidates? SoftCandidates { get; init; }
+    /// <summary>Soft record of the first packet passed to the squash, when it
+    /// receives a range of the broadcast.</summary>
+    public int SoftCandidatesOffset { get; set; }
     /// <summary>Receives the recording segments and messages of the smart options.</summary>
     public RecoverySquashReport? Report { get; init; }
 }
@@ -155,11 +162,10 @@ public static partial class RecoverySquasher
         for (int row = 0; row < 26; row++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            var candidates = versions
-                .Select(instance => instance.Page.RawRows[row])
-                .Where(raw => raw is { Length: 42 })
-                .Select(raw => raw!)
+            var received = versions
+                .Where(instance => instance.Page.RawRows[row] is { Length: 42 })
                 .ToList();
+            var candidates = received.Select(instance => instance.Page.RawRows[row]!).ToList();
             // Like vhs-teletext, vote on row presence before its contents.
             // Missing rows win ties, so an isolated stray packet cannot fill
             // a normally empty line. Explicitly transmitted blank rows still
@@ -172,6 +178,10 @@ public static partial class RecoverySquasher
                 byte[] recovered = smart.Confusions is not null
                     ? BuildSmartConsensusRow(candidates, row, smart.Confusions, cancellationToken)
                     : BuildConsensusRow(candidates, row, cancellationToken);
+                if (smart.Confusions is not null && options.SoftCandidates is { } soft && row is >= 1 and <= 24)
+                    ApplySoftCandidates(recovered, candidates,
+                        received.Select(instance => instance.Page.RawRowPacketIndices[row]).ToList(),
+                        smart.Confusions, soft, options.SoftCandidatesOffset, versions.Count);
                 if (row == 0 && outputSubpage != sourceSubpage)
                     RewriteSubpage(recovered, outputSubpage);
                 if (row == 0 && smart.Headers is not null)

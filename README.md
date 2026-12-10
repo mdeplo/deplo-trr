@@ -164,6 +164,9 @@ The editor uses one or two synchronized panes:
   [SMART_RECOVERY.md](SMART_RECOVERY.md).
 - This fork also has a Teletext Level 1.5 mode for services that never used
   double width or double size: see [LEVEL15.md](LEVEL15.md).
+- Deconvolution can keep the 2nd and 3rd candidate of every character in a
+  .soft file, compatible with deplo-text, used by the smart squash: see
+  [SOFT_CANDIDATES.md](SOFT_CANDIDATES.md).
   
 ## Page bookmarks
 
