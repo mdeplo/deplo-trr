@@ -3,7 +3,7 @@
         xmlns:local="using:TeletextRecoveReese"
         x:Class="TeletextRecoveReese.MainWindow"
         Title="deplo-trr"
-        Icon="/Assets/Icons/app-icon.png"
+        Icon="/Assets/Icons/deplo-trr/deplo-trr.png"
         SizeToContent="WidthAndHeight"
         CanResize="False"
         Background="{DynamicResource AppBackgroundBrush}"
