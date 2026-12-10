@@ -316,6 +316,7 @@ PageSearchRegressions.Run();
 SmartRecoveryRegressions.Run();
 Level15Regressions.Run();
 SoftCandidatesRegressions.Run();
+TapeTrainingRegressions.Run();
 
 var cancelled = new CancellationToken(true);
 try

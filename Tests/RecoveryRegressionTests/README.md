@@ -21,6 +21,8 @@ double size waveform (OpenCL), the squash and the display of 0x0E and 0x0F.
 Soft candidate checks (fork) cover the .soft format and its concatenation, the
 calibration, the OpenCL top-3 matcher against an exhaustive search, and the
 squash of subpages received twice or three times.
+Tape training checks (fork) teach the patterns a synthetic systematic error
+(OpenCL) and verify it is repaired without breaking other characters.
 
 Drop-detection checks cover single and repeated T42 addresses, unique subcodes,
 padding, stream alignment, short reads, misleading extensions and VBI routing.

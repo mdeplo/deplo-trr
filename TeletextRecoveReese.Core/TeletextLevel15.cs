@@ -64,10 +64,11 @@ public static class TeletextLevel15
     /// <summary>Deconvolve <paramref name="count"/> displayable characters from
     /// resampled bits (eight samples per bit) with the parity table of a tape
     /// format. Used by the regression tests; requires OpenCL.</summary>
-    public static byte[] MatchDisplayableCharacters(float[] bits, int count, VbiTapeFormat format, bool level15)
+    public static byte[] MatchDisplayableCharacters(float[] bits, int count, VbiTapeFormat format, bool level15,
+        byte[]? parityTable = null, int inputOffset = 0)
     {
-        using var matcher = new OpenClVhsPatternMatcher(format, level15);
+        using var matcher = new OpenClVhsPatternMatcher(format, level15, parityTable: parityTable);
         matcher.UploadLine(bits);
-        return matcher.MatchParity(0, count);
+        return matcher.MatchParity(inputOffset, count);
     }
 }

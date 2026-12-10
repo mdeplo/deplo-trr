@@ -429,6 +429,7 @@ public partial class MainWindow : Window
         public bool? VbiEqualizeLineLevels { get; set; }
         public bool? Level15Mode { get; set; }
         public bool? WriteSoftCandidates { get; set; }
+        public bool? UseTapePatterns { get; set; }
         public bool? VbiAdvancedMode { get; set; }
         public string? LastCaptureCardPresetName { get; set; }
         public string? LastLiveCaptureInterface { get; set; }
@@ -1499,6 +1500,13 @@ public partial class MainWindow : Window
             Content = "Write soft candidates (.soft) next to deconvolved captures",
             IsChecked = _sessionState.WriteSoftCandidates ?? true,
         };
+        var useTapePatterns = new CheckBox
+        {
+            Content = "Use tape-trained patterns (.patterns) next to VBI captures",
+            IsChecked = _sessionState.UseTapePatterns ?? true,
+        };
+        ToolTip.SetTip(useTapePatterns,
+            "Created by File > Open VBI capture > Train tape patterns. Used by the deconvolution of the capture they were trained on.");
         ToolTip.SetTip(writeSoftCandidates,
             "Keeps the 2nd and 3rd candidate of every character, for the smart squash. Compatible with deplo-text (teletext deconvolve --soft).");
         ToolTip.SetTip(level15Mode,
@@ -1528,6 +1536,7 @@ public partial class MainWindow : Window
                     new TextBlock { Text = "Teletext level", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 0, 0) },
                     level15Mode,
                     writeSoftCandidates,
+                    useTapePatterns,
                     new TextBlock { Text = "FFmpeg path", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 0, 0) },
                     new StackPanel
                     {
@@ -1578,6 +1587,7 @@ public partial class MainWindow : Window
             bool level15Changed = (_sessionState.Level15Mode == true) != (level15Mode.IsChecked == true);
             _sessionState.Level15Mode = level15Mode.IsChecked == true;
             _sessionState.WriteSoftCandidates = writeSoftCandidates.IsChecked == true;
+            _sessionState.UseTapePatterns = useTapePatterns.IsChecked == true;
             if (level15Changed)
                 ApplyLevel15Preference();
             if (!_ffmpegFoundAutomatically)
@@ -6734,7 +6744,8 @@ public partial class MainWindow : Window
                 ExtraRoll: _sessionState.VbiExtraRoll ?? 0,
                 TapeFormat: _sessionState.VbiTapeFormat ?? VbiTapeFormat.Vhs,
                 EqualizeLineLevels: _sessionState.VbiEqualizeLineLevels ?? false,
-                Level15: _sessionState.Level15Mode == true);
+                Level15: _sessionState.Level15Mode == true,
+                ParityTable: fileMode ? LoadTapePatterns(sourceFilePath) : null);
             // Preview pixels use eight-bit levels; decoding retains the source precision.
             var previewOptions = options with { IsUInt16 = false };
             VbiTcpServer? vbiServer = null;
@@ -9087,6 +9098,7 @@ public partial class MainWindow : Window
         string temporaryOutput = Path.Combine(Path.GetTempPath(), $"TeletextRecoveReese-{Guid.NewGuid():N}.t42");
         string temporarySoft = TeletextSoftCandidates.PathFor(temporaryOutput);
         bool writeSoft = _sessionState.WriteSoftCandidates ?? true;
+        byte[]? tapePatterns = LoadTapePatterns(inputPath);
         using var cancellation = new CancellationTokenSource();
         var phaseText = new TextBlock { Text = "Preparing OpenCL deconvolution…", TextWrapping = TextWrapping.Wrap };
         var detailText = new TextBlock { Foreground = Brushes.LightGray };
@@ -9253,7 +9265,8 @@ public partial class MainWindow : Window
                     ExtraRoll: extraRoll,
                     TapeFormat: tapeFormat,
                     EqualizeLineLevels: equalizeLineLevels,
-                    Level15: _sessionState.Level15Mode == true);
+                    Level15: _sessionState.Level15Mode == true,
+                    ParityTable: tapePatterns);
                 result = await VbiDeconvolutionEngine.DeconvolveAsync(
                     input, output, options, reporter, packetReporter, cancellation.Token,
                     softOutput: softWriter);
@@ -9396,7 +9409,8 @@ public partial class MainWindow : Window
             }
             await ShowMessageAsync(
                 openingPartialCapture ? "Partial VBI capture opened" : "VBI deconvolution complete",
-                $"Recovered {result.PacketsWritten:N0} packets from {result.TeletextLines:N0} detected Teletext lines.\nOpenCL device: {result.OpenClDevice}");
+                $"Recovered {result.PacketsWritten:N0} packets from {result.TeletextLines:N0} detected Teletext lines.\nOpenCL device: {result.OpenClDevice}"
+                + DescribeTapePatterns(inputPath, tapePatterns));
         }
         finally
         {

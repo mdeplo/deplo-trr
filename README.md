@@ -172,6 +172,9 @@ The editor uses one or two synchronized panes:
 - Deconvolution can keep the 2nd and 3rd candidate of every character in a
   .soft file, compatible with deplo-text, used by the smart squash: see
   [SOFT_CANDIDATES.md](SOFT_CANDIDATES.md).
+- Deconvolution patterns can be trained on the tape itself, from its recovered
+  text, to remove errors every reception shares: see
+  [TAPE_PATTERNS.md](TAPE_PATTERNS.md).
   
 ## Page bookmarks
 

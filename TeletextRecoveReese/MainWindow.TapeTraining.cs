@@ -1,0 +1,239 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls;
+using Avalonia.Interactivity;
+using Avalonia.Layout;
+using Avalonia.Media;
+using Avalonia.Platform.Storage;
+using Avalonia.Threading;
+using TeletextRecoveReese.Core;
+
+namespace TeletextRecoveReese;
+
+/// <summary>Tape-trained deconvolution patterns (deplo-trr fork, see TapePatternTrainer).</summary>
+public partial class MainWindow
+{
+    /// <summary>The tape-trained pattern table next to a VBI capture, if there is
+    /// one and its use is enabled.</summary>
+    private byte[]? LoadTapePatterns(string? capturePath)
+    {
+        if (capturePath is null || _sessionState.UseTapePatterns == false) return null;
+        string path = TapePatternTrainer.PathFor(capturePath);
+        try
+        {
+            return File.Exists(path) ? File.ReadAllBytes(path) : null;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
+    private static string DescribeTapePatterns(string? capturePath, byte[]? table) =>
+        table is null || capturePath is null
+            ? string.Empty
+            : $"\nTape-trained patterns: {Path.GetFileName(TapePatternTrainer.PathFor(capturePath))}";
+
+    private async void OnTrainTapePatternsClicked(object? sender, RoutedEventArgs e)
+    {
+        var files = await OpenFilePickerRememberingFolderAsync(new FilePickerOpenOptions
+        {
+            Title = "Train tape patterns: select the raw VBI capture",
+            AllowMultiple = false,
+            FileTypeFilter = new[]
+            {
+                new FilePickerFileType("Raw VBI captures") { Patterns = new[] { "*.vbi", "*.tbc" } },
+                FilePickerFileTypes.All,
+            },
+        });
+        if (files.Count == 0) return;
+        if (!files[0].Path.IsFile)
+        {
+            await ShowMessageAsync("Train tape patterns", "Training requires a local file.");
+            return;
+        }
+        string capturePath = files[0].Path.LocalPath;
+
+        var selection = await ShowVbiPresetSelectionAsync();
+        if (selection is null) return;
+        CaptureCardPreset preset = selection.Value.Preset;
+
+        bool squashOpen = _squashPackets.Count > 0;
+        var useOpenSquash = new RadioButton
+        {
+            GroupName = "TapeTrainingReference",
+            Content = "The open squashed stream",
+            IsChecked = squashOpen,
+            IsEnabled = squashOpen,
+        };
+        var useFile = new RadioButton
+        {
+            GroupName = "TapeTrainingReference",
+            Content = "A squashed .t42 file of this capture…",
+            IsChecked = !squashOpen,
+        };
+        var passes = new NumericUpDown { Minimum = 1, Maximum = 4, Value = 2, Increment = 1, FormatString = "0", Width = 120 };
+        var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightGray };
+        var progressBar = new ProgressBar { Minimum = 0, Maximum = 100, IsVisible = false };
+        var startButton = new Button { Content = "Train", Width = 90, IsDefault = true };
+        var cancelButton = new Button { Content = "Cancel", Width = 90 };
+        var dialog = new Window
+        {
+            Title = "Train tape patterns",
+            Width = 560,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel
+            {
+                Margin = new Thickness(22),
+                Spacing = 10,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = $"Capture: {Path.GetFileName(capturePath)}  ({preset.Name})",
+                        FontWeight = FontWeight.SemiBold,
+                        TextWrapping = TextWrapping.Wrap,
+                    },
+                    new TextBlock
+                    {
+                        Text = "The recovered text of this capture is used as truth: every reception that resembles it teaches the deconvolution how this tape distorts each character. The better the recovered text (a smart squash, ideally with word correction), the better the patterns.",
+                        TextWrapping = TextWrapping.Wrap,
+                        Foreground = Brushes.LightGray,
+                    },
+                    new TextBlock { Text = "Recovered text", FontWeight = FontWeight.SemiBold },
+                    useOpenSquash,
+                    useFile,
+                    new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        Spacing = 10,
+                        Children =
+                        {
+                            new TextBlock { Text = "Training passes (each a full deconvolution)", VerticalAlignment = VerticalAlignment.Center },
+                            passes,
+                        },
+                    },
+                    progressBar,
+                    status,
+                    new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        HorizontalAlignment = HorizontalAlignment.Right,
+                        Spacing = 8,
+                        Children = { cancelButton, startButton },
+                    },
+                },
+            },
+        };
+
+        CancellationTokenSource? cancellation = null;
+        bool running = false;
+        cancelButton.Click += (_, _) =>
+        {
+            if (running) cancellation?.Cancel();
+            else dialog.Close();
+        };
+        dialog.Closing += (_, args) =>
+        {
+            if (running) { args.Cancel = true; cancellation?.Cancel(); }
+        };
+        startButton.Click += async (_, _) =>
+        {
+            List<byte[]> labels;
+            if (useOpenSquash.IsChecked == true)
+            {
+                labels = _squashPackets.Select(packet => (byte[])packet.Clone()).ToList();
+            }
+            else
+            {
+                var labelFiles = await OpenFilePickerRememberingFolderAsync(dialog.StorageProvider, new FilePickerOpenOptions
+                {
+                    Title = "Select the squashed stream of this capture",
+                    AllowMultiple = false,
+                    FileTypeFilter = new[]
+                    {
+                        new FilePickerFileType("Raw Teletext packet stream") { Patterns = new[] { "*.t42" } },
+                        FilePickerFileTypes.All,
+                    },
+                });
+                if (labelFiles.Count == 0 || !labelFiles[0].Path.IsFile) return;
+                byte[] data = await File.ReadAllBytesAsync(labelFiles[0].Path.LocalPath);
+                labels = Enumerable.Range(0, data.Length / 42).Select(index => data.AsSpan(index * 42, 42).ToArray()).ToList();
+            }
+            if (labels.Count == 0)
+            {
+                status.Text = "The recovered stream is empty.";
+                return;
+            }
+
+            int passCount = (int)(passes.Value ?? 2);
+            var options = new VbiCaptureOptions(
+                preset.Name, preset.SampleRate, preset.LineLength, preset.LineStart,
+                preset.LineStartEnd, preset.SampleType == "UInt16", preset.FieldLines,
+                preset.FieldRangeStart, preset.FieldRangeEnd,
+                preset.StandardDeviationThreshold,
+                preset.SignalLevelThreshold, preset.CriFcRangeThreshold,
+                preset.CriFcConfidenceThreshold,
+                ExtraRoll: _sessionState.VbiExtraRoll ?? 0,
+                TapeFormat: _sessionState.VbiTapeFormat ?? VbiTapeFormat.Vhs,
+                EqualizeLineLevels: _sessionState.VbiEqualizeLineLevels ?? false,
+                Level15: _sessionState.Level15Mode == true);
+
+            running = true;
+            cancellation = new CancellationTokenSource();
+            startButton.IsEnabled = useOpenSquash.IsEnabled = useFile.IsEnabled = passes.IsEnabled = false;
+            progressBar.IsVisible = true;
+            status.Text = "Starting…";
+            try
+            {
+                var (table, results) = await Task.Run(() => TapePatternTrainer.TrainAsync(
+                    () => new FileStream(capturePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20,
+                        FileOptions.Asynchronous | FileOptions.SequentialScan),
+                    options, labels, passCount,
+                    (pass, progress) => Dispatcher.UIThread.Post(() =>
+                    {
+                        progressBar.Value = progress.Percent;
+                        status.Text = pass <= passCount
+                            ? $"Pass {pass} of {passCount}: {progress.Percent:F0}%"
+                            : $"Measuring the trained patterns: {progress.Percent:F0}%";
+                    }),
+                    cancellation.Token));
+                string patternsPath = TapePatternTrainer.PathFor(capturePath);
+                await File.WriteAllBytesAsync(patternsPath, table);
+                running = false;
+                dialog.Close();
+                var report = string.Join("\n", results.Select(result =>
+                    $"{(result.Pass <= passCount ? $"Before pass {result.Pass}" : "Trained patterns")}: "
+                    + $"{result.AgreementBefore:P1} of characters read as recovered "
+                    + $"({result.LabelledRows:N0} rows, {result.PatternsUpdated:N0} patterns)"));
+                await ShowMessageAsync("Train tape patterns",
+                    $"Saved {Path.GetFileName(patternsPath)} next to the capture.\n\n{report}\n\n"
+                    + "Deconvolve the capture again to use them.");
+            }
+            catch (OperationCanceledException)
+            {
+                running = false;
+                dialog.Close();
+            }
+            catch (Exception ex)
+            {
+                running = false;
+                status.Text = ex.Message;
+                progressBar.IsVisible = false;
+                startButton.IsEnabled = passes.IsEnabled = useFile.IsEnabled = true;
+                useOpenSquash.IsEnabled = squashOpen;
+            }
+        };
+        await dialog.ShowDialog(this);
+    }
+
+    private void OnNativeTrainTapePatternsClicked(object? sender, EventArgs e) =>
+        OnTrainTapePatternsClicked(sender, new RoutedEventArgs());
+}

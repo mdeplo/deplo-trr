@@ -34,7 +34,10 @@ public sealed record VbiCaptureOptions(
     // Amplify weak lines to the level of the strongest recent lines before detection.
     bool EqualizeLineLevels = false,
     // Teletext Level 1.5 service: never decode double width or double size (see TeletextLevel15).
-    bool Level15 = false);
+    bool Level15 = false,
+    // A pattern table for displayable characters replacing the bundled parity
+    // table of the tape format, e.g. one trained on this tape (fork).
+    byte[]? ParityTable = null);
 
 public readonly record struct VbiDeconvolutionProgress(
     long ProcessedLines,
@@ -67,6 +70,14 @@ public interface IVbiDecodedPacketProgress : IProgress<IReadOnlyList<byte[]>>
 public interface IVbiPacketObserver
 {
     void OnPacket(long lineIndex, byte[] packet);
+}
+
+/// <summary>A packet observer that also receives the resampled bits the packet
+/// was decoded from (one value per bit, as matched against the patterns), e.g.
+/// to train tape-specific patterns (deplo-trr fork).</summary>
+public interface IVbiPacketBitsObserver : IVbiPacketObserver
+{
+    void OnPacketBits(long lineIndex, byte[] packet, float[] bits);
 }
 
 public interface IVbiDeconvolutionControl

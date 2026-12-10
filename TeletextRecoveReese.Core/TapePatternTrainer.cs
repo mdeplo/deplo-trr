@@ -1,0 +1,279 @@
+using System.Buffers.Binary;
+
+namespace TeletextRecoveReese.Core;
+
+/// <summary>Outcome of one training pass.</summary>
+public sealed record TapePatternTrainingPass(
+    int Pass,
+    long LabelledRows,
+    long Windows,
+    int PatternsUpdated,
+    double AgreementBefore);
+
+/// <summary>
+/// Trains deconvolution patterns on the tape itself (deplo-trr fork).
+///
+/// The bundled pattern tables were trained by vhs-teletext on other tapes and
+/// recorders; on a given tape some characters are then misread the same way in
+/// every reception (on one capture 'g' as 'o', 'O' as '_'), and no squash can
+/// repair an error that every copy shares. Here the recovered text of the
+/// capture (a squashed stream) is the label: every reception of a row that
+/// resembles its recovered row contributes its signal, character by character,
+/// to the pattern of the right character closest to it (that is, the right
+/// context of neighbouring bits), and every pattern moves towards the mean of
+/// what it collected. On the r4 capture, single receptions decoded right went
+/// from 87.3% to 97.7% of characters on a half of the capture not used for
+/// training, with labels from a dictionary-corrected squash.
+///
+/// Only the table for displayable characters (parity) is trained; patterns of
+/// characters that do not occur keep their bundled shape.
+/// </summary>
+public sealed class TapePatternTrainer : IVbiPacketBitsObserver
+{
+    public const string Extension = ".patterns";
+    private const double MinimumSimilarity = 0.8;
+    private const double Blend = 5;
+    private const int RowOffset = 32; // first bit of the window of packet byte 2
+
+    private readonly byte[] _header;
+    private readonly int _width, _count, _start, _end;
+    private readonly byte[] _patterns;
+    private readonly byte[] _values;
+    private readonly Dictionary<byte, int[]> _byValue;
+    private readonly Dictionary<(int Magazine, int Page, int Row), List<byte[]>> _labels;
+    private readonly double[] _sums;
+    private readonly int[] _counts;
+    private readonly int[] _pageOfMagazine = Enumerable.Repeat(-1, 9).ToArray();
+    private readonly List<(byte[] Label, float[] Bits)> _pending = new(BatchRows);
+    private const int BatchRows = 2048;
+    private long _labelledRows, _windows, _agreeing, _compared;
+
+    /// <summary>The trained table that goes with a capture: same name, .patterns.</summary>
+    public static string PathFor(string capturePath) => Path.ChangeExtension(capturePath, Extension);
+
+    /// <param name="table">The pattern table to start from (a parity table file).</param>
+    /// <param name="labelPackets">The recovered stream used as truth.</param>
+    public TapePatternTrainer(byte[] table, IEnumerable<byte[]> labelPackets)
+    {
+        _header = table[..14];
+        _width = checked((int)BinaryPrimitives.ReadUInt32BigEndian(table));
+        int outputWidth = checked((int)BinaryPrimitives.ReadUInt32BigEndian(table.AsSpan(4)));
+        _count = checked((int)BinaryPrimitives.ReadUInt32BigEndian(table.AsSpan(8)));
+        _start = table[12];
+        _end = table[13];
+        if (outputWidth != 1 || table.Length < 14 + _count * (_width + 1))
+            throw new InvalidDataException("Unsupported or truncated VBI pattern table.");
+        _patterns = table.AsSpan(14, _count * _width).ToArray();
+        _values = table.AsSpan(14 + _count * _width, _count).ToArray();
+        _byValue = Enumerable.Range(0, _count)
+            .GroupBy(index => _values[index])
+            .ToDictionary(group => group.Key, group => group.ToArray());
+        _sums = new double[_count * _width];
+        _counts = new int[_count];
+        _labels = LoadLabels(labelPackets);
+    }
+
+    /// <summary>Recovered rows 1-24 by page, with words made only of '@' turned
+    /// back into spaces (a space misread as '@' is the most common tape error,
+    /// and a squash without a dictionary may keep it).</summary>
+    private static Dictionary<(int, int, int), List<byte[]>> LoadLabels(IEnumerable<byte[]> packets)
+    {
+        var store = new PageStore();
+        var assembler = new PageAssembler(store, decodeEnhancements: false, decodeGrid: false);
+        foreach (byte[] packet in packets)
+            if (packet.Length == 42 && !TeletextPacket.IsPadding(packet))
+                assembler.Feed(packet);
+        assembler.FinalizeAll();
+        var labels = new Dictionary<(int, int, int), List<byte[]>>();
+        foreach (var instance in store.AllInstances)
+            for (int row = 1; row <= 24; row++)
+            {
+                if (instance.Page.RawRows[row] is not { Length: 42 } raw) continue;
+                byte[] text = raw[2..42];
+                CleanAtTokens(text);
+                var key = (instance.Magazine, instance.PageNumber, row);
+                if (!labels.TryGetValue(key, out var list)) labels[key] = list = new List<byte[]>();
+                list.Add(text);
+            }
+        return labels;
+    }
+
+    private static void CleanAtTokens(byte[] row)
+    {
+        for (int i = 0; i < row.Length; i++)
+        {
+            if ((row[i] & 0x7F) != 0x40) continue;
+            int first = i, last = i;
+            while (last + 1 < row.Length && (row[last + 1] & 0x7F) == 0x40) last++;
+            bool left = first == 0 || (row[first - 1] & 0x7F) <= 0x20;
+            bool right = last == row.Length - 1 || (row[last + 1] & 0x7F) <= 0x20;
+            if (left && right)
+                for (int k = first; k <= last; k++) row[k] = 0x20;
+            i = last;
+        }
+    }
+
+    public void OnPacket(long lineIndex, byte[] packet) { }
+
+    public void OnPacketBits(long lineIndex, byte[] packet, float[] bits)
+    {
+        var low = Hamming.Decode84(packet[0]);
+        var high = Hamming.Decode84(packet[1]);
+        if (low.UncorrectableError || high.UncorrectableError) return;
+        int address = low.Value | (high.Value << 4);
+        int magazine = (address & 7) == 0 ? 8 : address & 7;
+        int row = address >> 3;
+        if (row == 0)
+        {
+            var units = Hamming.Decode84(packet[2]);
+            var tens = Hamming.Decode84(packet[3]);
+            _pageOfMagazine[magazine] = units.UncorrectableError || tens.UncorrectableError
+                ? -1
+                : units.Value | (tens.Value << 4);
+            return;
+        }
+        if (row > 24 || _pageOfMagazine[magazine] < 0) return;
+        if (!_labels.TryGetValue((magazine, _pageOfMagazine[magazine], row), out var candidates)) return;
+
+        byte[]? label = null;
+        int bestEqual = -1;
+        foreach (byte[] candidate in candidates)
+        {
+            int equal = 0;
+            for (int i = 0; i < 40; i++)
+                if ((candidate[i] & 0x7F) == (packet[2 + i] & 0x7F)) equal++;
+            if (equal > bestEqual) { bestEqual = equal; label = candidate; }
+        }
+        if (label is null || bestEqual < MinimumSimilarity * 40) return;
+
+        _labelledRows++;
+        for (int i = 0; i < 40; i++)
+        {
+            int truth = label[i] & 0x7F, read = packet[2 + i] & 0x7F;
+            if (truth == 0x20 && read == 0x20) continue;
+            _compared++;
+            if (truth == read) _agreeing++;
+        }
+        _pending.Add((label, bits));
+        if (_pending.Count >= BatchRows) Flush();
+    }
+
+    /// <summary>Assign the pending rows' windows to patterns, in parallel.</summary>
+    private void Flush()
+    {
+        if (_pending.Count == 0) return;
+        var rows = _pending.ToArray();
+        _pending.Clear();
+        object gate = new();
+        Parallel.ForEach(
+            System.Collections.Concurrent.Partitioner.Create(0, rows.Length, 64),
+            () => (Sums: new Dictionary<int, double[]>(), Counts: new Dictionary<int, int>(), Windows: 0L),
+            (range, _, local) =>
+            {
+                for (int r = range.Item1; r < range.Item2; r++)
+                {
+                    var (label, bits) = rows[r];
+                    for (int i = 0; i < 40; i++)
+                    {
+                        int start = RowOffset + i * 8;
+                        if (start + _width > bits.Length || !_byValue.TryGetValue(label[i], out int[]? patterns)) continue;
+                        int best = -1;
+                        double bestScore = double.MaxValue;
+                        foreach (int pattern in patterns)
+                        {
+                            double score = 0;
+                            for (int k = _start; k < _end; k++)
+                            {
+                                double d = bits[start + k] - _patterns[pattern * _width + k];
+                                score += d * d;
+                            }
+                            if (score < bestScore) { bestScore = score; best = pattern; }
+                        }
+                        if (!local.Sums.TryGetValue(best, out double[]? sum))
+                            local.Sums[best] = sum = new double[_width];
+                        for (int k = 0; k < _width; k++) sum[k] += bits[start + k];
+                        local.Counts[best] = local.Counts.GetValueOrDefault(best) + 1;
+                        local.Windows++;
+                    }
+                }
+                return local;
+            },
+            local =>
+            {
+                lock (gate)
+                {
+                    foreach (var (pattern, sum) in local.Sums)
+                        for (int k = 0; k < _width; k++) _sums[pattern * _width + k] += sum[k];
+                    foreach (var (pattern, count) in local.Counts) _counts[pattern] += count;
+                    _windows += local.Windows;
+                }
+            });
+    }
+
+    /// <summary>The new table: every pattern that collected windows moves to the
+    /// blend of its old shape and their mean; the others are unchanged.</summary>
+    public (byte[] Table, TapePatternTrainingPass Pass) Build(int pass)
+    {
+        Flush();
+        var patterns = (byte[])_patterns.Clone();
+        int updated = 0;
+        for (int p = 0; p < _count; p++)
+        {
+            if (_counts[p] == 0) continue;
+            updated++;
+            for (int k = 0; k < _width; k++)
+            {
+                double value = (_sums[p * _width + k] + Blend * _patterns[p * _width + k]) / (_counts[p] + Blend);
+                patterns[p * _width + k] = (byte)Math.Clamp(Math.Round(value), 0, 255);
+            }
+        }
+        var table = new byte[14 + patterns.Length + _values.Length];
+        _header.CopyTo(table, 0);
+        patterns.CopyTo(table, 14);
+        _values.CopyTo(table, 14 + patterns.Length);
+        return (table, new TapePatternTrainingPass(pass, _labelledRows, _windows, updated,
+            _compared == 0 ? 0 : (double)_agreeing / _compared));
+    }
+
+    /// <summary>Train in <paramref name="passes"/> passes, each a full
+    /// deconvolution of the capture with the table of the previous pass.
+    /// <paramref name="openInput"/> opens the VBI capture again for every pass.
+    /// Returns the trained table and the passes; the last entry has the
+    /// agreement of the final table with the labels.</summary>
+    public static async Task<(byte[] Table, IReadOnlyList<TapePatternTrainingPass> Passes)> TrainAsync(
+        Func<Stream> openInput,
+        VbiCaptureOptions options,
+        IReadOnlyList<byte[]> labelPackets,
+        int passes,
+        Action<int, VbiDeconvolutionProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        byte[] table = options.ParityTable ?? ReadAll(VbiPatternResources.OpenParity(options.TapeFormat));
+        var results = new List<TapePatternTrainingPass>();
+        for (int pass = 1; pass <= passes + 1; pass++)
+        {
+            var trainer = new TapePatternTrainer(table, labelPackets);
+            int current = pass;
+            var reporter = progress is null ? null : new Progress<VbiDeconvolutionProgress>(value => progress(current, value));
+            await using (Stream input = openInput())
+                await VbiDeconvolutionEngine.DeconvolveAsync(
+                    input, Stream.Null, options with { ParityTable = table }, reporter, null, cancellationToken,
+                    packetObserver: trainer).ConfigureAwait(false);
+            var (trained, result) = trainer.Build(pass);
+            results.Add(result);
+            // The extra last pass only measures the final table.
+            if (pass <= passes) table = trained;
+        }
+        return (table, results);
+    }
+
+    private static byte[] ReadAll(Stream stream)
+    {
+        using (stream)
+        using (var buffer = new MemoryStream())
+        {
+            stream.CopyTo(buffer);
+            return buffer.ToArray();
+        }
+    }
+}

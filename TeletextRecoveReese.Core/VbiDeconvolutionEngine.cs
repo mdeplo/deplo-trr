@@ -161,7 +161,7 @@ public static class VbiDeconvolutionEngine
         try
         {
             for (int i = 0; i < matchers.Length; i++)
-                matchers[i] = new OpenClVhsPatternMatcher(options.TapeFormat, options.Level15, soft: softOutput is not null);
+                matchers[i] = new OpenClVhsPatternMatcher(options.TapeFormat, options.Level15, soft: softOutput is not null, options.ParityTable);
 
         var previewBatch = new List<byte[]>(16);
         long processed = 0, teletext = 0, written = 0;
@@ -252,6 +252,8 @@ public static class VbiDeconvolutionEngine
 
             var decoded = new byte[]?[preparedLines.Length];
             var decodedSoft = softOutput is not null ? new byte[]?[preparedLines.Length] : null;
+            var bitsObserver = packetObserver as IVbiPacketBitsObserver;
+            var decodedBits = bitsObserver is not null ? new float[]?[preparedLines.Length] : null;
             int nextDecodeIndex = -1;
             await Task.WhenAll(Enumerable.Range(0, workerCount).Select(worker => Task.Run(() =>
             {
@@ -270,6 +272,7 @@ public static class VbiDeconvolutionEngine
                     {
                         decoded[index] = packet;
                         if (decodedSoft is not null) decodedSoft[index] = softRecord;
+                        if (decodedBits is not null) decodedBits[index] = bits;
                     }
                 }
             }, cancellationToken))).ConfigureAwait(false);
@@ -291,6 +294,8 @@ public static class VbiDeconvolutionEngine
                         wrotePacket = true;
                         written++;
                         packetObserver?.OnPacket(processed - 1, packet);
+                        if (decodedBits?[index] is { } packetBits)
+                            bitsObserver!.OnPacketBits(processed - 1, packet, packetBits);
                         if (decodedPackets?.IsEnabled == true)
                         {
                             previewBatch.Add((byte[])packet.Clone());

@@ -23,6 +23,8 @@
                             <NativeMenuItem Header="From file…" Click="OnNativeOpenVbiCaptureClicked" />
                             <NativeMenuItem Header="From TCP stream…" Click="OnNativeOpenTcpVbiCaptureClicked" />
                             <NativeMenuItem Header="Live capture…" Click="OnNativeOpenLiveVbiCaptureClicked" />
+                            <NativeMenuItemSeparator />
+                            <NativeMenuItem Header="Train tape patterns…" Click="OnNativeTrainTapePatternsClicked" />
                         </NativeMenu>
                     </NativeMenuItem>
                     <NativeMenuItem Header="Open recent"><NativeMenu /></NativeMenuItem>
@@ -188,6 +190,8 @@
                     <MenuItem Header="From _file..." Click="OnOpenVbiCaptureClicked" />
                     <MenuItem Header="From _TCP stream..." Click="OnOpenTcpVbiCaptureClicked" />
                     <MenuItem x:Name="OpenLiveVbiCaptureMenuItem" Header="_Live capture..." Click="OnOpenLiveVbiCaptureClicked" />
+                    <Separator />
+                    <MenuItem Header="T_rain tape patterns..." Click="OnTrainTapePatternsClicked" />
                 </MenuItem>
                 <MenuItem x:Name="OpenRecentMenuItem" Header="Open _recent" />
                 <Separator />
