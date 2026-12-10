@@ -11,6 +11,8 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Assets/VbiPatterns/*/*.dat" />
+    <EmbeddedResource Include="Assets/Words/words.tsv.gz" />
+    <EmbeddedResource Include="Assets/Words/overrides_it.tsv" />
   </ItemGroup>
 
 </Project>

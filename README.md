@@ -175,6 +175,8 @@ The editor uses one or two synchronized panes:
 - Deconvolution patterns can be trained on the tape itself, from its recovered
   text, to remove errors every reception shares: see
   [TAPE_PATTERNS.md](TAPE_PATTERNS.md).
+- The smart squash can correct words with an Italian dictionary: see
+  [WORD_CORRECTION.md](WORD_CORRECTION.md).
   
 ## Page bookmarks
 

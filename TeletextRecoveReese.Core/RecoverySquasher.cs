@@ -33,6 +33,9 @@ public sealed class RecoverySquashOptions
     /// <summary>Soft record of the first packet passed to the squash, when it
     /// receives a range of the broadcast.</summary>
     public int SoftCandidatesOffset { get; set; }
+    /// <summary>Correct the words of recovered rows with an Italian dictionary and
+    /// the learned confusions (see <see cref="SmartWordCorrector"/>).</summary>
+    public bool CorrectWords { get; init; }
     /// <summary>Receives the recording segments and messages of the smart options.</summary>
     public RecoverySquashReport? Report { get; init; }
 }
@@ -133,6 +136,7 @@ public static partial class RecoverySquasher
             options.Report?.Messages.Add(
                 $"Headers: {rebuiltHeaders.HeadersRebuiltWithClock} rebuilt with clock, "
                 + $"{rebuiltHeaders.HeadersRebuilt - rebuiltHeaders.HeadersRebuiltWithClock} without, {rebuiltHeaders.HeadersLeftVoted} left voted.");
+        CorrectWords(smart, options, reportProgress, cancellationToken);
 
         if (output.Count > 0)
         {
@@ -159,6 +163,7 @@ public static partial class RecoverySquasher
         CancellationToken cancellationToken)
     {
         int page = versions.Count > 0 ? versions[0].PageNumber : 0;
+        int subpageId = smart.NextSubpage++;
         for (int row = 0; row < 26; row++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -188,6 +193,8 @@ public static partial class RecoverySquasher
                     smart.Headers.Rewrite(recovered, versions, magazine, page);
                 if (options.Level15 && row <= 24)
                     ApplyLevel15(recovered, candidates, row, smart.Confusions);
+                if (smart.WordRows is not null && row is >= 1 and <= 24)
+                    smart.WordRows.Add(SmartWordRow.FromReceptions(recovered, candidates, subpageId, row));
                 output.Add(recovered);
             }
         }

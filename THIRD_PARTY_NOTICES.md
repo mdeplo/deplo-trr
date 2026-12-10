@@ -50,3 +50,25 @@ Source: <https://github.com/libusb/libusb>
 
 libusb is distributed under the GNU Lesser General Public License, version 2.1
 or, at your option, any later version.
+
+## wordfreq word frequencies (deplo-trr fork)
+
+`TeletextRecoveReese.Core/Assets/Words/words.tsv.gz` lists Italian and English
+word frequencies (Zipf scale) exported from wordfreq 3.1.1 by Robyn Speer and
+contributors, used by the word correction of the smart squash.
+
+Source: <https://github.com/rspeer/wordfreq>
+
+The wordfreq data is distributed under the Creative Commons
+Attribution-ShareAlike 4.0 International license
+(<https://creativecommons.org/licenses/by-sa/4.0/>); this derived list is
+distributed under the same license. wordfreq builds on data from Wikipedia,
+subtitles (OpenSubtitles, SUBTLEX), news, books (Google Books Ngrams), web text
+(OSCAR), Twitter and Reddit, as described in its documentation.
+
+## deplo-text smart squash
+
+The word correction (`SmartWordCorrector`, `SmartLanguage`) and the list of
+manual corrections `TeletextRecoveReese.Core/Assets/Words/overrides_it.tsv` are
+ported from the smart squash of deplo-text, a fork of Alistair Buxton's
+vhs-teletext, distributed under the GNU General Public License, version 3.

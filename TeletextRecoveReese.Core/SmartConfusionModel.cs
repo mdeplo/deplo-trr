@@ -59,6 +59,20 @@ public sealed class SmartConfusionModel
         for (int value = 0; value < 128; value++) _allTruths += _truthTotals[value];
     }
 
+    /// <summary>Add readings learned elsewhere (e.g. from unambiguous word
+    /// corrections): <paramref name="observed"/> read for <paramref name="truth"/>.</summary>
+    public void Learn(int truth, int observed, double count = 1)
+    {
+        _confusions[truth, observed] += count;
+        _truthTotals[truth] += count;
+        _allTruths += count;
+        LearnedReadings += count;
+    }
+
+    /// <summary>How many readings of <paramref name="truth"/> as
+    /// <paramref name="observed"/> the model has learned.</summary>
+    public double ConfusionCount(int truth, int observed) => _confusions[truth, observed];
+
     /// <summary>Probability of reading <paramref name="observed"/> when the
     /// broadcast character was <paramref name="truth"/>.</summary>
     public double Probability(int truth, int observed)

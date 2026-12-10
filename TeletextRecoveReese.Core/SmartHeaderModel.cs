@@ -25,6 +25,8 @@ public sealed class RecoverySquashReport
 {
     public List<RecordingSegment> Segments { get; } = new();
     public List<string> Messages { get; } = new();
+    /// <summary>Words changed by the word correction.</summary>
+    public List<SmartWordChange> WordChanges { get; } = new();
 }
 
 /// <summary>

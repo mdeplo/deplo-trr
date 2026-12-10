@@ -13092,6 +13092,13 @@ public partial class MainWindow : Window
         };
         ToolTip.SetTip(groupByContent,
             "Subcodes are often misread on bad tapes: separates mixed subpages, merges split ones and assigns unique subcodes. Replaces rotating page detection.");
+        var correctWords = new CheckBox
+        {
+            Content = "Correct words with an Italian dictionary",
+            IsChecked = true,
+        };
+        ToolTip.SetTip(correctWords,
+            "Every word is checked against Italian word frequencies; misread letters are corrected when the readings and the errors learned from the tape make another word clearly more likely (tecnjche -> tecniche). Also spaces read as @.");
         TeletextSoftCandidates? availableSoft = CurrentBroadcastSoftCandidates;
         var useSoftCandidates = new CheckBox
         {
@@ -13196,6 +13203,7 @@ public partial class MainWindow : Window
                         },
                         learnConfusions,
                         useSoftCandidates,
+                        correctWords,
                         rebuildHeaders,
                         groupByContent,
                         new StackPanel
@@ -13231,6 +13239,7 @@ public partial class MainWindow : Window
                 KeepInfrequentlyReceivedRows = keepInfrequentlyReceivedRows.IsChecked == true,
                 SeparateContentVariants = separateContentVariants.IsChecked == true,
                 Level15 = _sessionState.Level15Mode == true,
+                CorrectWords = correctWords.IsChecked == true,
                 SoftCandidates = useSoftCandidates.IsChecked == true && learnConfusions.IsChecked == true
                     ? availableSoft
                     : null,

@@ -12,6 +12,11 @@ public static partial class RecoverySquasher
         public SmartConfusionModel? Confusions;
         public SmartHeaderModel? Headers;
         public List<SmartPageGroup>? Groups;
+        /// <summary>Learned confusions, also when only the word correction uses them.</summary>
+        public SmartConfusionModel? Model;
+        /// <summary>Recovered rows for the word correction.</summary>
+        public List<SmartWordRow>? WordRows;
+        public int NextSubpage;
     }
 
     private static SmartState PrepareSmart(
@@ -23,8 +28,9 @@ public static partial class RecoverySquasher
         CancellationToken cancellationToken)
     {
         var smart = new SmartState();
-        if (!options.UseLearnedConfusions && !options.RebuildHeaders && !options.GroupByContent)
+        if (!options.UseLearnedConfusions && !options.RebuildHeaders && !options.GroupByContent && !options.CorrectWords)
             return smart;
+        if (options.CorrectWords) smart.WordRows = new List<SmartWordRow>();
 
         if (options.GroupByContent)
         {
@@ -35,7 +41,7 @@ public static partial class RecoverySquasher
                 $"Content grouping: {knownAddresses.Count} addresses -> {smart.Groups.Count} subpages.");
         }
 
-        if (options.UseLearnedConfusions || options.RebuildHeaders)
+        if (options.UseLearnedConfusions || options.RebuildHeaders || options.CorrectWords)
         {
             reportProgress?.Invoke("Learning tape errors", 0, 1);
             var model = new SmartConfusionModel();
@@ -45,6 +51,7 @@ public static partial class RecoverySquasher
             model.LearnFromCopies(groups, cancellationToken);
             reportProgress?.Invoke("Learning tape errors", 1, 1);
             options.Report?.Messages.Add($"Confusion model: learned from {model.LearnedReadings:F0} disagreeing readings.");
+            smart.Model = model;
             if (options.UseLearnedConfusions)
                 smart.Confusions = model;
 
@@ -105,7 +112,24 @@ public static partial class RecoverySquasher
             options.Report?.Messages.Add(
                 $"Headers: {headers.HeadersRebuiltWithClock} rebuilt with clock, "
                 + $"{headers.HeadersRebuilt - headers.HeadersRebuiltWithClock} without, {headers.HeadersLeftVoted} left voted.");
+        CorrectWords(smart, options, reportProgress, cancellationToken);
         return output;
+    }
+
+    /// <summary>Word correction of every recovered row (<see cref="RecoverySquashOptions.CorrectWords"/>).</summary>
+    private static void CorrectWords(
+        SmartState smart,
+        RecoverySquashOptions options,
+        Action<string, int, int>? reportProgress,
+        CancellationToken cancellationToken)
+    {
+        if (smart.WordRows is not { Count: > 0 } rows || smart.Model is null) return;
+        reportProgress?.Invoke("Correcting words", 0, 1);
+        var corrector = new SmartWordCorrector(SmartLanguage.Italian, smart.Model);
+        int changed = corrector.Process(rows, cancellationToken);
+        reportProgress?.Invoke("Correcting words", 1, 1);
+        options.Report?.Messages.Add($"Word correction: {changed} words changed.");
+        options.Report?.WordChanges.AddRange(corrector.Changes);
     }
 
     /// <summary>Like <see cref="BuildConsensusRow"/>, but every payload byte is
