@@ -23,6 +23,9 @@ public sealed class RecoverySquashOptions
     /// recovered subpage a unique subcode (see <see cref="SmartContentGroups"/>).
     /// Replaces <see cref="SeparateContentVariants"/> when enabled.</summary>
     public bool GroupByContent { get; init; }
+    /// <summary>Teletext Level 1.5 service: recovered rows never contain double
+    /// width or double size attributes (see <see cref="TeletextLevel15"/>).</summary>
+    public bool Level15 { get; init; }
     /// <summary>Receives the recording segments and messages of the smart options.</summary>
     public RecoverySquashReport? Report { get; init; }
 }
@@ -173,6 +176,8 @@ public static partial class RecoverySquasher
                     RewriteSubpage(recovered, outputSubpage);
                 if (row == 0 && smart.Headers is not null)
                     smart.Headers.Rewrite(recovered, versions, magazine, page);
+                if (options.Level15 && row <= 24)
+                    ApplyLevel15(recovered, candidates, row, smart.Confusions);
                 output.Add(recovered);
             }
         }

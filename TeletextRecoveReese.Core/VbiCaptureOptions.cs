@@ -32,7 +32,9 @@ public sealed record VbiCaptureOptions(
     int ExtraRoll = 0,
     VbiTapeFormat TapeFormat = VbiTapeFormat.Vhs,
     // Amplify weak lines to the level of the strongest recent lines before detection.
-    bool EqualizeLineLevels = false);
+    bool EqualizeLineLevels = false,
+    // Teletext Level 1.5 service: never decode double width or double size (see TeletextLevel15).
+    bool Level15 = false);
 
 public readonly record struct VbiDeconvolutionProgress(
     long ProcessedLines,

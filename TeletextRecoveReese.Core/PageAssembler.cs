@@ -431,6 +431,10 @@ public class PageAssembler
         return true;
     }
 
+    /// <summary>Decode the grid of a page again from its raw rows, e.g. after a
+    /// display policy such as <see cref="TeletextLevel15.DisplayEnabled"/> changed.</summary>
+    public static void Redecode(TeletextPage page) => RefreshCharacterSets(page);
+
     private static void RefreshCharacterSets(TeletextPage page)
     {
         for (int row = 0; row < 25; row++)
@@ -1503,8 +1507,9 @@ public class PageAssembler
                     case 0x0B: boxed = true; break;          // SBX Start Box
                     case 0x0C: doubleHeight = false; doubleWidth = false; break; // NSZ Normal size
                     case 0x0D: doubleHeight = true; doubleWidth = false; break;  // DBH Double height
-                    case 0x0E: doubleHeight = false; doubleWidth = true; break;  // DBW Double width
-                    case 0x0F: doubleHeight = true; doubleWidth = true; break;   // DBS Double size
+                    // Level 2.5 sizes: a Level 1.5 receiver shows them as spaces (TeletextLevel15).
+                    case 0x0E when !TeletextLevel15.DisplayEnabled: doubleHeight = false; doubleWidth = true; break;  // DBW Double width
+                    case 0x0F when !TeletextLevel15.DisplayEnabled: doubleHeight = true; doubleWidth = true; break;   // DBS Double size
                     case 0x18: concealed = true; break;      // CDY Conceal display
                     case 0x19: contiguous = true; break;     // Contiguous mosaic graphics
                     case 0x1A: contiguous = false; break;    // Separated mosaic graphics
