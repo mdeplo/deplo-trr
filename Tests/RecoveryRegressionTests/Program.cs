@@ -313,6 +313,7 @@ VbiTcpServerRegressions.Run();
 EnhancementEditRegressions.Run();
 TtiImportRegressions.Run();
 PageSearchRegressions.Run();
+SmartRecoveryRegressions.Run();
 
 var cancelled = new CancellationToken(true);
 try

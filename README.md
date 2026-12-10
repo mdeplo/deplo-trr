@@ -160,6 +160,8 @@ The editor uses one or two synchronized panes:
 
 - Create a squashed stream directly from an open full broadcast using filters.
 - Build consensus rows from repeated receptions and parity quality.
+- This fork adds smart recovery options for bad VHS captures: see
+  [SMART_RECOVERY.md](SMART_RECOVERY.md).
   
 ## Page bookmarks
 

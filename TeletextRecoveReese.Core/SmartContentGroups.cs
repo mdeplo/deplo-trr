@@ -17,7 +17,8 @@ public sealed class SmartPageGroup
 /// at the same one. For every decimal page each reception joins the subpage it
 /// resembles most (comparing only the rows it received), or starts a new one;
 /// assignments are revised twice; subpages whose consensus is nearly identical are
-/// merged. Each resulting subpage then gets a unique subcode: the one most voted by
+/// merged; subpages received fewer than three times go back to the subpage of their
+/// subcode when it is a big one. Each resulting subpage then gets a unique subcode: the one most voted by
 /// its receptions, or the first free one. Pages with hex numbers keep their
 /// original grouping.
 /// </summary>
@@ -28,6 +29,7 @@ public static class SmartContentGroups
     private const double NewClusterSimilarity = 0.5;
     private const double MergeSimilarity = 0.8;
     private const int Passes = 2;
+    private const int MinimumCopies = 3;
 
     private sealed class Copy
     {
@@ -66,7 +68,7 @@ public static class SmartContentGroups
                 .OrderBy(instance => instance.Page.RawRowPacketIndices[0] < 0 ? int.MaxValue : instance.Page.RawRowPacketIndices[0])
                 .Select(ToCopy)
                 .ToList();
-            var clusters = Cluster(copies.Where(copy => copy.HasText).ToList(), cancellationToken);
+            var clusters = ReturnSmallClusters(Cluster(copies.Where(copy => copy.HasText).ToList(), cancellationToken));
             var empty = copies.Where(copy => !copy.HasText).Select(copy => copy.Instance).ToList();
             var groups = clusters
                 .Select(cluster => new SmartPageGroup { Magazine = magazine, Page = page, Versions = cluster })
@@ -167,6 +169,45 @@ public static class SmartContentGroups
                 .Select(i => copies[i].Instance)
                 .ToList())
             .ToList();
+    }
+
+    /// <summary>Content overrides the subcode only where the evidence is solid: a
+    /// cluster with fewer than <see cref="MinimumCopies"/> receptions (usually a badly
+    /// damaged copy that resembles nothing) goes back to the big cluster holding its
+    /// most voted subcode, where grouping by address would have put it. Without such
+    /// a cluster it stays a subpage of its own, as it would by address.</summary>
+    private static List<List<PageInstance>> ReturnSmallClusters(List<List<PageInstance>> clusters)
+    {
+        var big = clusters.Where(cluster => cluster.Count >= MinimumCopies).ToList();
+        if (big.Count == 0) return clusters;
+        var result = new List<List<PageInstance>>(big);
+        bool changed = false;
+        foreach (var cluster in clusters)
+        {
+            if (cluster.Count >= MinimumCopies) continue;
+            int subcode = cluster
+                .GroupBy(instance => instance.Subpage)
+                .OrderByDescending(votes => votes.Count())
+                .ThenBy(votes => votes.Key)
+                .First().Key;
+            var home = big
+                .Select(candidate => (candidate, votes: candidate.Count(instance => instance.Subpage == subcode)))
+                .Where(pair => pair.votes > 0)
+                .OrderByDescending(pair => pair.votes)
+                .Select(pair => pair.candidate)
+                .FirstOrDefault();
+            if (home is null)
+            {
+                result.Add(cluster);
+                continue;
+            }
+            home.AddRange(cluster);
+            changed = true;
+        }
+        if (changed)
+            foreach (var cluster in big)
+                cluster.Sort((a, b) => a.Page.RawRowPacketIndices[0].CompareTo(b.Page.RawRowPacketIndices[0]));
+        return result;
     }
 
     private static (byte[] text, bool[] rows) Consensus(List<Copy> copies, List<int> members)
