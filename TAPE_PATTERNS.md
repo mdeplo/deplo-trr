@@ -63,6 +63,25 @@ the columns where either has a character, and a character read as a space
 never trains a letter: before that, different but mostly blank rows matched,
 letters learned the shape of spaces and c5 fell to 85.8%.
 
+## Summary over four captures
+
+Automatic training (deplo-trr only, user's RF tap setting, 2 passes), characters
+of single receptions decoded right on a held-out half, against the deplo-text
+smart squash:
+
+| capture | bundled | trained on itself |
+|---|---|---|
+| r4 (Rete 4) | 87.3% | 97.0% |
+| r4_2 (Rete 4, another recording) | 84.2% | 97.0% |
+| i1 (Italia 1, short) | 84.6% | 93.4% |
+| c5 (Canale 5, many graphics pages) | 92.2% | 98.1% |
+
+Patterns trained on another capture help much less, even from the same channel
+and recorder: on r4, the r4_2 patterns gave 90.3% against 97.2% for its own;
+patterns trained on several captures together, or used as a starting point,
+were also worse than training on the capture alone. Every capture is trained
+on itself.
+
 ## The recovered text matters
 
 Training learns whatever the recovered text says. Errors that the squash
@@ -71,7 +90,10 @@ learned as if they were right: with labels from a squash without word
 correction, letters still improved (84% → 95%) but spaces got worse with
 every pass. That is why the automatic mode squashes with word correction
 (see [WORD_CORRECTION.md](WORD_CORRECTION.md)); words made only of `@` are
-also turned back into spaces before training, and so are runs of two or
-more `@` (`é` in Italian, never doubled in a word). Starting from badly
+also turned back into spaces before training, and so is every `@` that
+cannot be an Italian word-final `é` (after a lowercase letter, before a
+non-letter): on r4_2 the squash kept 62 of them on often repeated rows,
+training read twice as many spaces as `@`, and the characters right reached
+89.6% instead of 97.0%. Starting from badly
 fitting patterns makes the first recovered text worse: on r4, starting from
 the RF tap patterns, training reached 83.9% instead of 96.9%.

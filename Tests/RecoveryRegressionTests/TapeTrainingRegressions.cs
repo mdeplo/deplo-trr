@@ -12,6 +12,17 @@ internal static class TapeTrainingRegressions
     {
         TrainingRepairsASystematicError();
         SparseRowsDoNotTeachLettersSpaces();
+        LabelsKeepOnlyWordFinalE();
+    }
+
+    /// <summary>'@' is 'é' in Italian: kept only at the end of a lowercase word.</summary>
+    private static void LabelsKeepOnlyWordFinalE()
+    {
+        byte[] row = System.Text.Encoding.ASCII.GetBytes("@RETEQUATTRO@ perch@ TG4@ n@, @@ a@b".PadRight(40));
+        TapePatternTrainer.CleanAtTokens(row);
+        string text = System.Text.Encoding.ASCII.GetString(row).TrimEnd();
+        Verify("training labels keep '@' only as a word-final e-acute",
+            text == " RETEQUATTRO  perch@ TG4  n@,    a b", text);
     }
 
     /// <summary>Every reception of a row is blank, while the recovered row of the

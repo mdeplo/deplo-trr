@@ -73,9 +73,8 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
         _labels = LoadLabels(labelPackets);
     }
 
-    /// <summary>Recovered rows 1-24 by page, with words made only of '@', and
-    /// runs of two or more, turned back into spaces (a space misread as '@' is
-    /// the most common tape error, and recovered text may keep it).</summary>
+    /// <summary>Recovered rows 1-24 by page, with every '@' that cannot be an
+    /// Italian word-final 'é' turned back into a space (see CleanAtTokens).</summary>
     private static Dictionary<(int, int, int), List<byte[]>> LoadLabels(IEnumerable<byte[]> packets)
     {
         var store = new PageStore();
@@ -98,19 +97,20 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
         return labels;
     }
 
-    private static void CleanAtTokens(byte[] row)
+    /// <summary>'@' (0x40) is 'é' in the Italian set and occurs in text only at
+    /// the end of a lowercase word (perché, né, sé). Anywhere else in recovered
+    /// text it is a space misread, the most common tape error, which a squash may
+    /// keep where every reception shares it; training on it made the patterns read
+    /// even more spaces as '@' (r4_2: spaces right fell from 95.0% to 88.5%; with
+    /// this cleaning they rose to 99.4%).</summary>
+    public static void CleanAtTokens(byte[] row)
     {
         for (int i = 0; i < row.Length; i++)
         {
             if ((row[i] & 0x7F) != 0x40) continue;
-            int first = i, last = i;
-            while (last + 1 < row.Length && (row[last + 1] & 0x7F) == 0x40) last++;
-            bool left = first == 0 || (row[first - 1] & 0x7F) <= 0x20;
-            bool right = last == row.Length - 1 || (row[last + 1] & 0x7F) <= 0x20;
-            // Two or more in a row are never text either ('@' is 'é' in Italian).
-            if ((left && right) || last > first)
-                for (int k = first; k <= last; k++) row[k] = 0x20;
-            i = last;
+            bool afterLower = i > 0 && char.IsLower((char)(row[i - 1] & 0x7F));
+            bool beforeNonLetter = i == row.Length - 1 || !char.IsLetter((char)(row[i + 1] & 0x7F));
+            if (!(afterLower && beforeNonLetter)) row[i] = 0x20;
         }
     }
 
