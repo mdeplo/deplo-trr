@@ -55,6 +55,14 @@ from the vhs-teletext patterns for the VHS formats (vhs, RF tap, composite):
 the trained table replaces them anyway, and only the first recovered text
 depends on them.
 
+On the c5 capture (Canale 5: hundreds of pages, many of them graphics),
+training raised the characters decoded right from 92.3% to 98.0%, every class
+improving: letters 89.7% → 96.5%, control codes 89.1% → 98.7%, mosaics 97.4% →
+99.7%, spaces 99.5% → 99.8%. Rows are matched to the recovered text only on
+the columns where either has a character, and a character read as a space
+never trains a letter: before that, different but mostly blank rows matched,
+letters learned the shape of spaces and c5 fell to 85.8%.
+
 ## The recovered text matters
 
 Training learns whatever the recovered text says. Errors that the squash

@@ -11,6 +11,40 @@ internal static class TapeTrainingRegressions
     public static void Run()
     {
         TrainingRepairsASystematicError();
+        SparseRowsDoNotTeachLettersSpaces();
+    }
+
+    /// <summary>Every reception of a row is blank, while the recovered row of the
+    /// same page has a lone 'R' (another subpage, a changed table cell...). Counting
+    /// blank columns the two rows look 97% alike; the 'R' patterns must not learn
+    /// the shape of spaces, or real spaces are later read as 'R'.</summary>
+    private static void SparseRowsDoNotTeachLettersSpaces()
+    {
+        byte[] bundled;
+        using (var stream = VbiPatternResources.OpenParity(VbiTapeFormat.Vhs))
+        using (var buffer = new MemoryStream())
+        {
+            stream.CopyTo(buffer);
+            bundled = buffer.ToArray();
+        }
+        var random = new Random(9);
+        var blank = Row("");
+        var labels = new List<byte[]> { Header(), Row(new string(' ', 20) + "R") };
+        var trainer = new TapePatternTrainer(bundled, labels);
+        long line = 0;
+        trainer.OnPacketBits(line++, Header(), new float[368]);
+        for (int copy = 0; copy < 200; copy++)
+            trainer.OnPacketBits(line++, blank, Bits(blank, random, defect: false));
+        var (trained, _) = trainer.Build(1);
+        // only the R patterns could have been damaged: compare them
+        int width = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(bundled);
+        int count = (int)System.Buffers.Binary.BinaryPrimitives.ReadUInt32BigEndian(bundled.AsSpan(8));
+        bool rUnchanged = true;
+        for (int p = 0; p < count; p++)
+            if ((bundled[14 + count * width + p] & 0x7F) == 'R'
+                && !bundled.AsSpan(14 + p * width, width).SequenceEqual(trained.AsSpan(14 + p * width, width)))
+                rUnchanged = false;
+        Verify("tape training does not teach a letter the shape of spaces from mostly blank rows", rUnchanged);
     }
 
     private static void Verify(string name, bool condition, string detail = "")
