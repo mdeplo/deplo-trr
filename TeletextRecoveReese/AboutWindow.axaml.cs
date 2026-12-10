@@ -19,7 +19,8 @@ public partial class AboutWindow : Window
         AnimatedTitle.FontFamilyName = App.GridFontFamilyName;
         AnimatedTitle.TerminalFontFamily = App.GridFontFamily;
         AnimatedTitle.TerminatorMode = App.TerminatorAboutUnlocked;
-        BlackImageOverlay.IsVisible = App.TerminatorAboutUnlocked;
+        // deplo-trr shows a still picture: no animated title, no black overlay.
+        BlackImageOverlay.IsVisible = false;
         _titleTimer = new DispatcherTimer
         {
             Interval = TimeSpan.FromMilliseconds(16),
@@ -29,7 +30,6 @@ public partial class AboutWindow : Window
             if (!AnimatedTitle.Advance())
                 _titleTimer.Stop();
         };
-        _titleTimer.Start();
         Closed += (_, _) => _titleTimer.Stop();
     }
 
@@ -46,8 +46,7 @@ public partial class AboutWindow : Window
         bool showNotices = !NoticesPanel.IsVisible;
         if (showNotices && NoticesList.Children.Count == 0) LoadNotices();
         NoticesPanel.IsVisible = showNotices;
-        Picture.IsVisible = AnimatedTitle.IsVisible = !showNotices;
-        BlackImageOverlay.IsVisible = !showNotices && App.TerminatorAboutUnlocked;
+        Picture.IsVisible = !showNotices;
         NoticesLink.Content = showNotices ? "Back" : "Credits and licenses";
     }
 

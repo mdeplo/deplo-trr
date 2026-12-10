@@ -3,7 +3,8 @@
 > **deplo-trr** is a fork of [TeletextRecoveReese](https://github.com/sdosenn/TeletextRecoveReese).
 > The application shows its own name, deplo-trr, in the window title, the About
 > window and the release packages, and has its own icon (the mDeplo bands with
-> a 90s TV showing a teletext page), so it is not mistaken for the original.
+> a 90s TV showing a teletext page) and its own credits picture, so it is not
+> mistaken for the original.
 > The executable and the project names are unchanged to keep following upstream.
 
 Cross-platform tool for teletext recovery, developed with AI tools.<br>

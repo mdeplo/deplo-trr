@@ -12,22 +12,23 @@
         Title="About">
     
     <StackPanel Margin="20" Spacing="10" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <!-- Kyle Reese with a looping Terminator-style outlined title overlay. -->
-        <Grid Width="401"
-              Height="500"
+        <!-- deplo-trr: the mDeplo TV in place of Kyle Reese and the animated title. -->
+        <Grid Width="420"
+              Height="418"
               Margin="0,5"
               HorizontalAlignment="Center"
               ClipToBounds="True">
             <Image x:Name="Picture"
-                   Source="avares://TeletextRecoveReese/Assets/kyle_reese.jpg"
-                   Stretch="None"
+                   Source="avares://TeletextRecoveReese/Assets/Icons/deplo-trr/about-tv.png"
+                   Stretch="Uniform"
                    HorizontalAlignment="Center" />
             <Border x:Name="BlackImageOverlay"
                     Background="Black"
                     IsVisible="False" />
             <local:TerminatorTitleControl x:Name="AnimatedTitle"
-                                          Width="401"
-                                          Height="500"
+                                          Width="420"
+                                          Height="418"
+                                          IsVisible="False"
                                           IsHitTestVisible="False" />
             <!-- The third-party notices in place of the picture. -->
             <Border x:Name="NoticesPanel" IsVisible="False" Background="#1A1C21" CornerRadius="6" Padding="12">
