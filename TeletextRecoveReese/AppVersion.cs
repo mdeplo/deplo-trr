@@ -8,7 +8,7 @@ namespace TeletextRecoveReese;
 /// </summary>
 internal static class AppVersion
 {
-    public const string ProductName = "TeletextRecoveReese";
+    public const string ProductName = "deplo-trr";
 
     public static string InformationalVersion { get; } =
         Assembly.GetEntryAssembly()?

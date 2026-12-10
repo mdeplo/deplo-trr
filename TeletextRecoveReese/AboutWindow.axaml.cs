@@ -92,6 +92,11 @@ public partial class AboutWindow : Window
     {
         await Launcher.LaunchUriAsync(new Uri("https://github.com/sdosenn/TeletextRecoveReese"));
     }
+
+    private async void OnForkRepositoryLinkClicked(object? sender, RoutedEventArgs e)
+    {
+        await Launcher.LaunchUriAsync(new Uri("https://github.com/mdeplo/deplo-trr"));
+    }
 }
 
 public sealed class TerminatorTitleControl : Control

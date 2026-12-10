@@ -1,7 +1,7 @@
 [Desktop Entry]
 Type=Application
-Name=TeletextRecoveReese
-Comment=Teletext recovery and restoration editor
+Name=deplo-trr
+Comment=Teletext recovery and restoration editor (fork of TeletextRecoveReese)
 Exec=TeletextRecoveReese
 Icon=TeletextRecoveReese
 Terminal=false

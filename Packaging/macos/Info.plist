@@ -5,11 +5,11 @@
     <key>CFBundleExecutable</key>
     <string>TeletextRecoveReese</string>
     <key>CFBundleName</key>
-    <string>TeletextRecoveReese</string>
+    <string>deplo-trr</string>
     <key>CFBundleDisplayName</key>
-    <string>TeletextRecoveReese</string>
+    <string>deplo-trr</string>
     <key>CFBundleIdentifier</key>
-    <string>com.sinisadosen.teletextrecovereese</string>
+    <string>com.mdeplo.deplo-trr</string>
     <key>CFBundleIconFile</key>
     <string>app-icon.icns</string>
     <key>CFBundlePackageType</key>

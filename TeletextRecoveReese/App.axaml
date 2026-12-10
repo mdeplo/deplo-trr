@@ -1,11 +1,11 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="TeletextRecoveReese.App"
-             Name="TeletextRecoveReese"
+             Name="deplo-trr"
              RequestedThemeVariant="Dark">
     <NativeMenu.Menu>
         <NativeMenu>
-            <NativeMenuItem Header="About TeletextRecoveReese…" Click="OnNativeAboutClicked" />
+            <NativeMenuItem Header="About deplo-trr…" Click="OnNativeAboutClicked" />
             <NativeMenuItemSeparator />
             <NativeMenuItem Header="Preferences…" Gesture="Meta+," Click="OnNativePreferencesClicked" />
         </NativeMenu>
