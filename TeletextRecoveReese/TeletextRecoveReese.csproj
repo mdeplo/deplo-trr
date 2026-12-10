@@ -9,7 +9,8 @@
     <RootNamespace>TeletextRecoveReese</RootNamespace>
     <AssemblyName>TeletextRecoveReese</AssemblyName>
     <Version>0.9.5-beta</Version>
-    <Product>TeletextRecoveReese</Product>
+    <Product>deplo-trr</Product>
+    <AssemblyTitle>deplo-trr</AssemblyTitle>
     <ApplicationIcon>Assets/Icons/app-icon.ico</ApplicationIcon>
   </PropertyGroup>
 
