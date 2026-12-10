@@ -64,18 +64,22 @@ public partial class MainWindow
         CaptureCardPreset preset = selection.Value.Preset;
 
         bool squashOpen = _squashPackets.Count > 0;
+        var useOwnRecovery = new RadioButton
+        {
+            GroupName = "TapeTrainingReference",
+            Content = "Recovered by deplo-trr at every pass (smart squash with word correction)",
+            IsChecked = true,
+        };
         var useOpenSquash = new RadioButton
         {
             GroupName = "TapeTrainingReference",
             Content = "The open squashed stream",
-            IsChecked = squashOpen,
             IsEnabled = squashOpen,
         };
         var useFile = new RadioButton
         {
             GroupName = "TapeTrainingReference",
             Content = "A squashed .t42 file of this capture…",
-            IsChecked = !squashOpen,
         };
         var passes = new NumericUpDown { Minimum = 1, Maximum = 4, Value = 2, Increment = 1, FormatString = "0", Width = 120 };
         var status = new TextBlock { TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightGray };
@@ -103,11 +107,12 @@ public partial class MainWindow
                     },
                     new TextBlock
                     {
-                        Text = "The recovered text of this capture is used as truth: every reception that resembles it teaches the deconvolution how this tape distorts each character. The better the recovered text (a smart squash, ideally with word correction), the better the patterns.",
+                        Text = "The recovered text of this capture is used as truth: every reception that resembles it teaches the deconvolution how this tape distorts each character. By default deplo-trr recovers it itself at every pass, with the smart squash and word correction, so each pass learns from a better text.",
                         TextWrapping = TextWrapping.Wrap,
                         Foreground = Brushes.LightGray,
                     },
                     new TextBlock { Text = "Recovered text", FontWeight = FontWeight.SemiBold },
+                    useOwnRecovery,
                     useOpenSquash,
                     useFile,
                     new StackPanel
@@ -146,8 +151,11 @@ public partial class MainWindow
         };
         startButton.Click += async (_, _) =>
         {
-            List<byte[]> labels;
-            if (useOpenSquash.IsChecked == true)
+            List<byte[]>? labels = null;
+            if (useOwnRecovery.IsChecked == true)
+            {
+            }
+            else if (useOpenSquash.IsChecked == true)
             {
                 labels = _squashPackets.Select(packet => (byte[])packet.Clone()).ToList();
             }
@@ -167,7 +175,7 @@ public partial class MainWindow
                 byte[] data = await File.ReadAllBytesAsync(labelFiles[0].Path.LocalPath);
                 labels = Enumerable.Range(0, data.Length / 42).Select(index => data.AsSpan(index * 42, 42).ToArray()).ToList();
             }
-            if (labels.Count == 0)
+            if (labels is { Count: 0 })
             {
                 status.Text = "The recovered stream is empty.";
                 return;
@@ -188,23 +196,32 @@ public partial class MainWindow
 
             running = true;
             cancellation = new CancellationTokenSource();
-            startButton.IsEnabled = useOpenSquash.IsEnabled = useFile.IsEnabled = passes.IsEnabled = false;
+            startButton.IsEnabled = useOwnRecovery.IsEnabled = useOpenSquash.IsEnabled = useFile.IsEnabled = passes.IsEnabled = false;
             progressBar.IsVisible = true;
             status.Text = "Starting…";
             try
             {
-                var (table, results) = await Task.Run(() => TapePatternTrainer.TrainAsync(
-                    () => new FileStream(capturePath, FileMode.Open, FileAccess.Read, FileShare.Read, 1 << 20,
-                        FileOptions.Asynchronous | FileOptions.SequentialScan),
-                    options, labels, passCount,
-                    (pass, progress) => Dispatcher.UIThread.Post(() =>
-                    {
-                        progressBar.Value = progress.Percent;
-                        status.Text = pass <= passCount
-                            ? $"Pass {pass} of {passCount}: {progress.Percent:F0}%"
-                            : $"Measuring the trained patterns: {progress.Percent:F0}%";
-                    }),
-                    cancellation.Token));
+                Stream OpenCapture() => new FileStream(capturePath, FileMode.Open, FileAccess.Read, FileShare.Read,
+                    1 << 20, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                void Report(int pass, VbiDeconvolutionProgress progress) => Dispatcher.UIThread.Post(() =>
+                {
+                    progressBar.Value = progress.Percent;
+                    status.Text = pass <= passCount
+                        ? $"Pass {pass} of {passCount}: {progress.Percent:F0}%"
+                        : $"Measuring the trained patterns: {progress.Percent:F0}%";
+                });
+                var squashOptions = new RecoverySquashOptions
+                {
+                    UseLearnedConfusions = true,
+                    GroupByContent = true,
+                    CorrectWords = true,
+                    Level15 = _sessionState.Level15Mode == true,
+                };
+                var (table, results) = labels is null
+                    ? await Task.Run(() => TapePatternTrainer.TrainOnOwnRecoveryAsync(
+                        OpenCapture, options, squashOptions, passCount, Report, cancellation.Token))
+                    : await Task.Run(() => TapePatternTrainer.TrainAsync(
+                        OpenCapture, options, labels, passCount, Report, cancellation.Token));
                 string patternsPath = TapePatternTrainer.PathFor(capturePath);
                 await File.WriteAllBytesAsync(patternsPath, table);
                 running = false;
@@ -227,7 +244,7 @@ public partial class MainWindow
                 running = false;
                 status.Text = ex.Message;
                 progressBar.IsVisible = false;
-                startButton.IsEnabled = passes.IsEnabled = useFile.IsEnabled = true;
+                startButton.IsEnabled = passes.IsEnabled = useFile.IsEnabled = useOwnRecovery.IsEnabled = true;
                 useOpenSquash.IsEnabled = squashOpen;
             }
         };

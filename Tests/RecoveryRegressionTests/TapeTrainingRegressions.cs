@@ -130,6 +130,21 @@ internal static class TapeTrainingRegressions
         }
         var (trained, pass) = trainer.Build(1);
 
+        // Callers may reuse one buffer for every row: the result must not change.
+        var reusing = new TapePatternTrainer(bundled, labels);
+        var shared = new float[368];
+        line = 0;
+        reusing.OnPacketBits(line++, Header(), new float[368]);
+        foreach (var (truth, bits) in rows)
+        {
+            byte[] read = (byte[])truth.Clone();
+            Decode(bits, null).CopyTo(read, 2);
+            bits.CopyTo(shared, 0);
+            reusing.OnPacketBits(line++, read, shared);
+        }
+        Verify("tape training gives the same patterns when the caller reuses its bit buffer",
+            reusing.Build(1).Table.AsSpan().SequenceEqual(trained));
+
         double oAfter = Accuracy(trained, value => value == 'O');
         double othersAfter = Accuracy(trained, value => value != 'O');
         Verify("bundled patterns misread the synthetic tape's 'O' systematically",

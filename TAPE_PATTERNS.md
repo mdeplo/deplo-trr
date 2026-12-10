@@ -13,8 +13,12 @@ recovered text still read `S_TT_TJT_LI` and `paoinb` for `SOTTOTITOLI` and
 capture itself:
 
 1. deconvolve and squash the capture as usual;
-2. choose the capture, its preset and the recovered text: the open squashed
-   stream or a squashed .t42 file of the same capture;
+2. choose the capture, its preset and the recovered text. By default
+   deplo-trr recovers it itself at every pass: it deconvolves the capture with
+   the current patterns, squashes it (smart vote, content grouping, word
+   correction) and trains the bundled patterns on the result, so every pass
+   learns from a better text. The open squashed stream or a squashed .t42
+   file of the same capture can be used instead;
 3. every reception that resembles its recovered row contributes its signal,
    character by character, to the pattern of the right character closest to
    it; every pattern moves towards the mean of what it collected. Each pass is
@@ -44,12 +48,22 @@ not used for training, with labels from a dictionary-corrected squash:
 With the whole capture, characters read as recovered went from 92.0% to
 98.5% of the labelled rows.
 
+Training on the recovery of deplo-trr itself, starting from the bundled VHS
+patterns, reached 97.1% after one pass and 97.3% after three, on the same
+held-out half: no external tool is needed. The automatic mode always starts
+from the vhs-teletext patterns for the VHS formats (vhs, RF tap, composite):
+the trained table replaces them anyway, and only the first recovered text
+depends on them.
+
 ## The recovered text matters
 
 Training learns whatever the recovered text says. Errors that the squash
 keeps in every page, such as a space read as `@` or `I` read as `J`, are
 learned as if they were right: with labels from a squash without word
 correction, letters still improved (84% → 95%) but spaces got worse with
-every pass. Words made only of `@` are turned back into spaces before
-training; for the rest, use the best recovered text available (a squash with
-word correction).
+every pass. That is why the automatic mode squashes with word correction
+(see [WORD_CORRECTION.md](WORD_CORRECTION.md)); words made only of `@` are
+also turned back into spaces before training, and so are runs of two or
+more `@` (`é` in Italian, never doubled in a word). Starting from badly
+fitting patterns makes the first recovered text worse: on r4, starting from
+the RF tap patterns, training reached 83.9% instead of 96.9%.

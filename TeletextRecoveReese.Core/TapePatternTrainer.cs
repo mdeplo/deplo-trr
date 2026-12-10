@@ -73,9 +73,9 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
         _labels = LoadLabels(labelPackets);
     }
 
-    /// <summary>Recovered rows 1-24 by page, with words made only of '@' turned
-    /// back into spaces (a space misread as '@' is the most common tape error,
-    /// and a squash without a dictionary may keep it).</summary>
+    /// <summary>Recovered rows 1-24 by page, with words made only of '@', and
+    /// runs of two or more, turned back into spaces (a space misread as '@' is
+    /// the most common tape error, and recovered text may keep it).</summary>
     private static Dictionary<(int, int, int), List<byte[]>> LoadLabels(IEnumerable<byte[]> packets)
     {
         var store = new PageStore();
@@ -107,7 +107,8 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             while (last + 1 < row.Length && (row[last + 1] & 0x7F) == 0x40) last++;
             bool left = first == 0 || (row[first - 1] & 0x7F) <= 0x20;
             bool right = last == row.Length - 1 || (row[last + 1] & 0x7F) <= 0x20;
-            if (left && right)
+            // Two or more in a row are never text either ('@' is 'é' in Italian).
+            if ((left && right) || last > first)
                 for (int k = first; k <= last; k++) row[k] = 0x20;
             i = last;
         }
@@ -154,7 +155,8 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             _compared++;
             if (truth == read) _agreeing++;
         }
-        _pending.Add((label, bits));
+        // The caller may reuse its buffer: keep a copy until the batch is processed.
+        _pending.Add((label, (float[])bits.Clone()));
         if (_pending.Count >= BatchRows) Flush();
     }
 
@@ -265,6 +267,95 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             if (pass <= passes) table = trained;
         }
         return (table, results);
+    }
+
+    /// <summary>
+    /// Train without an external recovered text: every pass deconvolves the
+    /// capture with the current patterns, squashes it with
+    /// <paramref name="squashOptions"/> (smart vote and word correction) and trains
+    /// the bundled patterns on the result. As the patterns improve the recovered
+    /// text improves, and so do the next patterns. On r4, starting from the
+    /// bundled VHS patterns, single receptions decoded right on a held-out half
+    /// went from 87.3% to 97.1% after one pass and 97.3% after three, close to
+    /// training on a dictionary-corrected squash of deplo-text (97.7%).
+    /// A last deconvolution measures the final patterns.
+    /// </summary>
+    public static async Task<(byte[] Table, IReadOnlyList<TapePatternTrainingPass> Passes)> TrainOnOwnRecoveryAsync(
+        Func<Stream> openInput,
+        VbiCaptureOptions options,
+        RecoverySquashOptions squashOptions,
+        int passes,
+        Action<int, VbiDeconvolutionProgress>? progress,
+        CancellationToken cancellationToken)
+    {
+        // The trained table replaces the bundled one, so only the first recovered
+        // text depends on the starting patterns: for every VHS variant start from
+        // the vhs-teletext ones. On r4, starting from the RF tap patterns the
+        // first recovery was too poor and training reached 83.9% instead of 96.9%.
+        VbiTapeFormat start = options.TapeFormat is VbiTapeFormat.VhsRf or VbiTapeFormat.VhsComposite
+            ? VbiTapeFormat.Vhs
+            : options.TapeFormat;
+        byte[] bundled = options.ParityTable ?? ReadAll(VbiPatternResources.OpenParity(start));
+        byte[] table = bundled;
+        var results = new List<TapePatternTrainingPass>();
+        for (int pass = 1; pass <= passes + 1; pass++)
+        {
+            var recorder = new Recorder();
+            int current = pass;
+            var reporter = progress is null ? null : new Progress<VbiDeconvolutionProgress>(value => progress(current, value));
+            await using (Stream input = openInput())
+                await VbiDeconvolutionEngine.DeconvolveAsync(
+                    input, Stream.Null, options with { ParityTable = table }, reporter, null, cancellationToken,
+                    packetObserver: recorder).ConfigureAwait(false);
+            cancellationToken.ThrowIfCancellationRequested();
+            var labels = await Task.Run(() => RecoverySquasher.Build(
+                recorder.Packets, squashOptions, cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
+            var trainer = new TapePatternTrainer(bundled, labels);
+            var floats = new float[368];
+            for (int index = 0; index < recorder.Packets.Count; index++)
+            {
+                byte[]? bits = recorder.Bits[index];
+                if (bits is null)
+                {
+                    trainer.OnPacketBits(index, recorder.Packets[index], Array.Empty<float>());
+                    continue;
+                }
+                if (floats.Length != bits.Length) floats = new float[bits.Length];
+                for (int k = 0; k < bits.Length; k++) floats[k] = bits[k];
+                trainer.OnPacketBits(index, recorder.Packets[index], floats);
+            }
+            var (trained, result) = trainer.Build(pass);
+            results.Add(result);
+            if (pass <= passes) table = trained;
+        }
+        return (table, results);
+    }
+
+    /// <summary>Keeps every packet, and the bits of display rows as bytes.</summary>
+    private sealed class Recorder : IVbiPacketBitsObserver
+    {
+        public readonly List<byte[]> Packets = new();
+        public readonly List<byte[]?> Bits = new();
+
+        public void OnPacket(long lineIndex, byte[] packet) { }
+
+        public void OnPacketBits(long lineIndex, byte[] packet, float[] bits)
+        {
+            Packets.Add((byte[])packet.Clone());
+            var low = Hamming.Decode84(packet[0]);
+            var high = Hamming.Decode84(packet[1]);
+            int row = low.UncorrectableError || high.UncorrectableError ? -1 : (low.Value | (high.Value << 4)) >> 3;
+            if (row is >= 1 and <= 24)
+            {
+                var stored = new byte[bits.Length];
+                for (int k = 0; k < bits.Length; k++) stored[k] = (byte)Math.Clamp(MathF.Round(bits[k]), 0, 255);
+                Bits.Add(stored);
+            }
+            else
+            {
+                Bits.Add(null);
+            }
+        }
     }
 
     private static byte[] ReadAll(Stream stream)
