@@ -309,6 +309,23 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             : options.TapeFormat;
         byte[] bundled = options.ParityTable ?? ReadAll(VbiPatternResources.OpenParity(start));
         byte[] table = bundled;
+        // Every page must be recovered, not only those of the main service: on a
+        // recording with two channels the service-header filter dropped the other
+        // channel's pages, and only 5,631 of 49,961 rows could teach (c5_2).
+        var labelOptions = new RecoverySquashOptions
+        {
+            MinimumBodyRows = squashOptions.MinimumBodyRows,
+            MaximumSubpage = squashOptions.MaximumSubpage,
+            StandardDecimalPagesOnly = squashOptions.StandardDecimalPagesOnly,
+            MinimumReceptions = squashOptions.MinimumReceptions,
+            RequireServiceHeader = false,
+            KeepInfrequentlyReceivedRows = squashOptions.KeepInfrequentlyReceivedRows,
+            SeparateContentVariants = squashOptions.SeparateContentVariants,
+            UseLearnedConfusions = squashOptions.UseLearnedConfusions,
+            GroupByContent = squashOptions.GroupByContent,
+            CorrectWords = squashOptions.CorrectWords,
+            Level15 = squashOptions.Level15,
+        };
         var results = new List<TapePatternTrainingPass>();
         for (int pass = 1; pass <= passes + 1; pass++)
         {
@@ -321,7 +338,7 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
                     packetObserver: recorder).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             var labels = await Task.Run(() => RecoverySquasher.Build(
-                recorder.Packets, squashOptions, cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
+                recorder.Packets, labelOptions, cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
             var trainer = new TapePatternTrainer(bundled, labels);
             var floats = new float[368];
             for (int index = 0; index < recorder.Packets.Count; index++)

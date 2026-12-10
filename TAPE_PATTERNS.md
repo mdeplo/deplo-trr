@@ -82,6 +82,14 @@ patterns trained on several captures together, or used as a starting point,
 were also worse than training on the capture alone. Every capture is trained
 on itself.
 
+Recordings with more than one channel: the automatic mode recovers every
+page, without the service-header filter of the squash dialog. With the filter
+the other channel's pages were dropped, and on c5_2 (Canale 5 with parts of
+Rai 1) only 5,631 of 49,961 rows could teach; without it 46,275 do, and the
+characters right went from 93.7% to 95.1%. The same applies to the squash
+itself: on a mixed recording, uncheck "Require service-name header match" or
+the pages of the less frequent channel are lost.
+
 ## The recovered text matters
 
 Training learns whatever the recovered text says. Errors that the squash
