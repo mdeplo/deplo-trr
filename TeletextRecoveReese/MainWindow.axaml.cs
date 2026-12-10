@@ -424,6 +424,7 @@ public partial class MainWindow : Window
         public int? VbiExtraRoll { get; set; }
         public VbiTapeFormat? VbiTapeFormat { get; set; }
         public bool? VbiEqualizeLineLevels { get; set; }
+        public bool? Level15Mode { get; set; }
         public bool? VbiAdvancedMode { get; set; }
         public string? LastCaptureCardPresetName { get; set; }
         public string? LastLiveCaptureInterface { get; set; }
@@ -786,6 +787,7 @@ public partial class MainWindow : Window
         if (_nativeOpenLiveVbiCaptureMenuItem is not null)
             _nativeOpenLiveVbiCaptureMenuItem.IsEnabled = liveVbiCaptureAvailable;
         LoadSessionState();
+        TeletextLevel15.DisplayEnabled = _sessionState.Level15Mode == true;
         RefreshFfmpegPath();
         ExportVideoMenuItem.IsEnabled = true;
         if (_nativeExportVideoMenuItem is not null)
@@ -1483,6 +1485,14 @@ public partial class MainWindow : Window
             TextWrapping = TextWrapping.Wrap,
         };
 
+        var level15Mode = new CheckBox
+        {
+            Content = "Level 1.5 service (Italy): double width and double size are reception errors",
+            IsChecked = _sessionState.Level15Mode == true,
+        };
+        ToolTip.SetTip(level15Mode,
+            "Deconvolution and squash never produce double width or double size, and pages show them as spaces, like a Level 1.5 receiver.");
+
         var cancelButton = new Button { Content = "Cancel", Width = 90 };
         var saveButton = new Button { Content = "Save", Width = 90, IsDefault = true };
         var dialog = new Window
@@ -1504,6 +1514,8 @@ public partial class MainWindow : Window
                     new TextBlock { Text = "Capture file naming", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 0, 0) },
                     namingFormat,
                     preview,
+                    new TextBlock { Text = "Teletext level", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 0, 0) },
+                    level15Mode,
                     new TextBlock { Text = "FFmpeg path", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 0, 0) },
                     new StackPanel
                     {
@@ -1551,6 +1563,10 @@ public partial class MainWindow : Window
                 _ => "Dark",
             };
             _sessionState.UiScalePercent = uiScalePercentages[Math.Max(uiScale.SelectedIndex, 0)];
+            bool level15Changed = (_sessionState.Level15Mode == true) != (level15Mode.IsChecked == true);
+            _sessionState.Level15Mode = level15Mode.IsChecked == true;
+            if (level15Changed)
+                ApplyLevel15Preference();
             if (!_ffmpegFoundAutomatically)
                 _sessionState.FfmpegPath = string.IsNullOrWhiteSpace(ffmpegPathTextBox.Text)
                     ? null
@@ -1570,6 +1586,21 @@ public partial class MainWindow : Window
             dialog.Close();
         };
         await dialog.ShowDialog(this);
+    }
+
+    /// <summary>Show every open page again as a Level 1.5 receiver would, or not
+    /// (see <see cref="TeletextLevel15"/>).</summary>
+    private void ApplyLevel15Preference()
+    {
+        TeletextLevel15.DisplayEnabled = _sessionState.Level15Mode == true;
+        foreach (PageInstance instance in _store.AllInstances)
+            PageAssembler.Redecode(instance.Page);
+        foreach (PageInstance instance in _squashStore.AllInstances)
+            PageAssembler.Redecode(instance.Page);
+        if (BroadcastGrid.Page is { } broadcastPage) PageAssembler.Redecode(broadcastPage);
+        if (SquashGrid.Page is { } squashPage) PageAssembler.Redecode(squashPage);
+        BroadcastGrid.InvalidateVisual();
+        SquashGrid.InvalidateVisual();
     }
 
     private string FormatConfiguredDate(DateOnly date) => FormatDate(
@@ -6668,7 +6699,8 @@ public partial class MainWindow : Window
                 KeepEmptyPackets: keepEmptyPackets,
                 ExtraRoll: _sessionState.VbiExtraRoll ?? 0,
                 TapeFormat: _sessionState.VbiTapeFormat ?? VbiTapeFormat.Vhs,
-                EqualizeLineLevels: _sessionState.VbiEqualizeLineLevels ?? false);
+                EqualizeLineLevels: _sessionState.VbiEqualizeLineLevels ?? false,
+                Level15: _sessionState.Level15Mode == true);
             // Preview pixels use eight-bit levels; decoding retains the source precision.
             var previewOptions = options with { IsUInt16 = false };
             VbiTcpServer? vbiServer = null;
@@ -9171,7 +9203,8 @@ public partial class MainWindow : Window
                     preset.CriFcConfidenceThreshold,
                     ExtraRoll: extraRoll,
                     TapeFormat: tapeFormat,
-                    EqualizeLineLevels: equalizeLineLevels);
+                    EqualizeLineLevels: equalizeLineLevels,
+                    Level15: _sessionState.Level15Mode == true);
                 result = await VbiDeconvolutionEngine.DeconvolveAsync(
                     input, output, options, reporter, packetReporter, cancellation.Token);
             }
@@ -10752,6 +10785,12 @@ public partial class MainWindow : Window
     private void OnHeightAttributeClicked(object? sender, RoutedEventArgs e)
     {
         if (GetSelectedSquashCell() is not { } cell) return;
+        if (TeletextLevel15.DisplayEnabled)
+        {
+            // Level 1.5 has only normal size and double height.
+            InsertControlCodeAtSelection(cell.DoubleHeight ? (byte)0x0C : (byte)0x0D);
+            return;
+        }
         byte code = (cell.DoubleHeight, cell.DoubleWidth) switch
         {
             (false, false) => 0x0D,
@@ -10764,6 +10803,7 @@ public partial class MainWindow : Window
 
     private void OnWidthAttributeClicked(object? sender, RoutedEventArgs e)
     {
+        if (TeletextLevel15.DisplayEnabled) return; // no double width in Level 1.5
         if (GetSelectedSquashCell() is not { } cell) return;
         byte code = (cell.DoubleHeight, cell.DoubleWidth) switch
         {
@@ -10854,6 +10894,7 @@ public partial class MainWindow : Window
         ToolTip.SetTip(
             WidthAttributeButton,
             cell.DoubleWidth ? "Disable double width" : "Enable double width");
+        WidthAttributeButton.IsEnabled = !TeletextLevel15.DisplayEnabled;
 
         MosaicShapeAttributeIcon.Source = GetToolbarIcon(
             cell.MosaicSeparated ? "mosaic-contiguous" : "mosaic-separated");
@@ -13098,6 +13139,7 @@ public partial class MainWindow : Window
                 MinimumReceptions = (int)(minimumReceptions.Value ?? 1),
                 KeepInfrequentlyReceivedRows = keepInfrequentlyReceivedRows.IsChecked == true,
                 SeparateContentVariants = separateContentVariants.IsChecked == true,
+                Level15 = _sessionState.Level15Mode == true,
                 RequireServiceHeader = requireServiceHeader.IsChecked == true,
                 MinimumHeaderSimilarityPercent = (int)(headerSimilarity.Value ?? 60),
                 UseLearnedConfusions = learnConfusions.IsChecked == true,

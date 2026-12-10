@@ -162,6 +162,8 @@ The editor uses one or two synchronized panes:
 - Build consensus rows from repeated receptions and parity quality.
 - This fork adds smart recovery options for bad VHS captures: see
   [SMART_RECOVERY.md](SMART_RECOVERY.md).
+- This fork also has a Teletext Level 1.5 mode for services that never used
+  double width or double size: see [LEVEL15.md](LEVEL15.md).
   
 ## Page bookmarks
 

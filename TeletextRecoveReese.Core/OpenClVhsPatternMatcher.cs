@@ -195,7 +195,7 @@ internal sealed class OpenClVhsPatternMatcher : IDisposable
             "No OpenCL loader was found. Install an OpenCL ICD loader and a driver for the capture machine's GPU.");
     }
 
-    public OpenClVhsPatternMatcher(VbiTapeFormat tapeFormat = VbiTapeFormat.Vhs)
+    public OpenClVhsPatternMatcher(VbiTapeFormat tapeFormat = VbiTapeFormat.Vhs, bool level15 = false)
     {
         Check(clGetPlatformIDs(0, IntPtr.Zero, out uint platformCount), "enumerating OpenCL platforms");
         if (platformCount == 0) throw new InvalidOperationException("No OpenCL platform was found.");
@@ -264,7 +264,9 @@ internal sealed class OpenClVhsPatternMatcher : IDisposable
         _input = CreateBuffer(MemReadOnly, 368 * sizeof(float));
         _output = CreateBuffer(MemReadWrite, 42);
         _full = LoadTable(VbiPatternResources.OpenFull(tapeFormat));
-        _parity = LoadTable(VbiPatternResources.OpenParity(tapeFormat));
+        _parity = LoadTable(level15
+            ? TeletextLevel15.FilterPatternTable(VbiPatternResources.OpenParity(tapeFormat))
+            : VbiPatternResources.OpenParity(tapeFormat));
         _hamming = LoadTable(VbiPatternResources.OpenHamming(tapeFormat));
     }
 

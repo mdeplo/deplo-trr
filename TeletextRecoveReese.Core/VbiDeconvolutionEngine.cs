@@ -160,7 +160,7 @@ public static class VbiDeconvolutionEngine
         try
         {
             for (int i = 0; i < matchers.Length; i++)
-                matchers[i] = new OpenClVhsPatternMatcher(options.TapeFormat);
+                matchers[i] = new OpenClVhsPatternMatcher(options.TapeFormat, options.Level15);
 
         var previewBatch = new List<byte[]>(16);
         long processed = 0, teletext = 0, written = 0;

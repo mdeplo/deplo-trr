@@ -16,6 +16,8 @@ round trips with self-contained character-set designations.
 Smart recovery checks (fork) cover the learned confusion vote on two-copy ties,
 header rebuilding with recording segments and a clock jump, and grouping by
 content: mixed and split subcodes, unreadable copies and rarely seen subpages.
+Level 1.5 checks (fork) cover the filtered pattern tables, the deconvolution of a
+double size waveform (OpenCL), the squash and the display of 0x0E and 0x0F.
 
 Drop-detection checks cover single and repeated T42 addresses, unique subcodes,
 padding, stream alignment, short reads, misleading extensions and VBI routing.

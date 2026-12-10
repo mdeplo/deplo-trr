@@ -314,6 +314,7 @@ EnhancementEditRegressions.Run();
 TtiImportRegressions.Run();
 PageSearchRegressions.Run();
 SmartRecoveryRegressions.Run();
+Level15Regressions.Run();
 
 var cancelled = new CancellationToken(true);
 try
