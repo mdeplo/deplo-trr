@@ -135,7 +135,8 @@ public static class VbiDeconvolutionEngine
         IVbiDecodedPacketProgress? decodedPackets,
         CancellationToken cancellationToken,
         IVbiDeconvolutionControl? deconvolutionControl = null,
-        IVbiPacketObserver? packetObserver = null)
+        IVbiPacketObserver? packetObserver = null,
+        TeletextSoftCandidates.Writer? softOutput = null)
     {
         bool liveInput = !input.CanSeek;
         int sampleBytes = options.IsUInt16 ? 2 : 1;
@@ -160,7 +161,7 @@ public static class VbiDeconvolutionEngine
         try
         {
             for (int i = 0; i < matchers.Length; i++)
-                matchers[i] = new OpenClVhsPatternMatcher(options.TapeFormat, options.Level15);
+                matchers[i] = new OpenClVhsPatternMatcher(options.TapeFormat, options.Level15, soft: softOutput is not null);
 
         var previewBatch = new List<byte[]>(16);
         long processed = 0, teletext = 0, written = 0;
@@ -250,6 +251,7 @@ public static class VbiDeconvolutionEngine
                 : null;
 
             var decoded = new byte[]?[preparedLines.Length];
+            var decodedSoft = softOutput is not null ? new byte[]?[preparedLines.Length] : null;
             int nextDecodeIndex = -1;
             await Task.WhenAll(Enumerable.Range(0, workerCount).Select(worker => Task.Run(() =>
             {
@@ -263,8 +265,12 @@ public static class VbiDeconvolutionEngine
                     if (prepared is null) continue;
                     float[] bits = prepared.Pll ?? prepared.Nominal;
                     matcher.UploadLine(bits);
-                    byte[] packet = DecodePacket(matcher, bits);
-                    if (packet.Length == 42) decoded[index] = packet;
+                    byte[] packet = DecodePacket(matcher, bits, decodedSoft is not null, out byte[]? softRecord);
+                    if (packet.Length == 42)
+                    {
+                        decoded[index] = packet;
+                        if (decodedSoft is not null) decodedSoft[index] = softRecord;
+                    }
                 }
             }, cancellationToken))).ConfigureAwait(false);
 
@@ -280,6 +286,8 @@ public static class VbiDeconvolutionEngine
                     if (packet is not null)
                     {
                         await output.WriteAsync(packet, cancellationToken).ConfigureAwait(false);
+                        if (softOutput is not null)
+                            await softOutput.WriteAsync(decodedSoft![index], cancellationToken).ConfigureAwait(false);
                         wrotePacket = true;
                         written++;
                         packetObserver?.OnPacket(processed - 1, packet);
@@ -299,7 +307,11 @@ public static class VbiDeconvolutionEngine
                     }
                 }
                 if (!wrotePacket && options.KeepEmptyPackets)
+                {
                     await output.WriteAsync(EmptyPacket, cancellationToken).ConfigureAwait(false);
+                    if (softOutput is not null)
+                        await softOutput.WriteAsync(null, cancellationToken).ConfigureAwait(false);
+                }
                 if ((processed & 31) == 0 || processed == totalLines)
                     progress?.Report(new VbiDeconvolutionProgress(
                         processed, totalLines, teletext, written,
@@ -329,10 +341,17 @@ public static class VbiDeconvolutionEngine
         }
     }
 
+    /// <summary>Decode one packet. With <paramref name="soft"/>, the displayable
+    /// bytes of the header and of rows 1-25 also get a soft record (second and
+    /// third candidates, see <see cref="TeletextSoftCandidates"/>), as the
+    /// deplo-text soft deconvolution does; the packet itself is unchanged.</summary>
     private static byte[] DecodePacket(
         OpenClVhsPatternMatcher matcher,
-        float[] bits)
+        float[] bits,
+        bool soft,
+        out byte[]? softRecord)
     {
+        softRecord = null;
         byte[] first = matcher.MatchHamming(16, 3);
         int lo = Hamming.Decode84(first[0]).Value;
         int hi = Hamming.Decode84(first[1]).Value;
@@ -346,11 +365,13 @@ public static class VbiDeconvolutionEngine
         if (row == 0)
         {
             Copy(matcher.MatchHamming(40, 7), packet, 3);
-            Copy(matcher.MatchParity(96, 32), packet, 10);
+            if (soft) softRecord = CopySoft(matcher.MatchParitySoft(96, 32), packet, 10);
+            else Copy(matcher.MatchParity(96, 32), packet, 10);
         }
         else if (row < 26)
         {
-            Copy(matcher.MatchParity(32, 40), packet, 2);
+            if (soft) softRecord = CopySoft(matcher.MatchParitySoft(32, 40), packet, 2);
+            else Copy(matcher.MatchParity(32, 40), packet, 2);
         }
         else if (row == 27)
         {
@@ -375,6 +396,21 @@ public static class VbiDeconvolutionEngine
         }
         else Copy(matcher.MatchFull(40, 39), packet, 3);
         return packet;
+    }
+
+    private static byte[] CopySoft((byte[] Values, float[] Scores) match, byte[] packet, int offset)
+    {
+        var record = new byte[TeletextSoftCandidates.RecordLength];
+        int count = match.Values.Length / 3;
+        for (int i = 0; i < count; i++)
+        {
+            packet[offset + i] = match.Values[i * 3];
+            TeletextSoftCandidates.Encode(
+                record.AsSpan((offset + i) * 4, 4),
+                match.Values[i * 3 + 1], match.Values[i * 3 + 2],
+                match.Scores[i * 3], match.Scores[i * 3 + 1], match.Scores[i * 3 + 2]);
+        }
+        return record;
     }
 
     private static void Copy(byte[] source, byte[] destination, int offset) =>

@@ -231,6 +231,9 @@ public partial class MainWindow : Window
     private readonly PageStore _squashStore = new();
     private static readonly byte[] EmptyT42Packet = new byte[TeletextPacket.Length];
     private readonly List<byte[]> _broadcastPackets = new();
+    /// <summary>Soft deconvolution candidates of the open broadcast, aligned with
+    /// <see cref="_broadcastPackets"/> (fork, see TeletextSoftCandidates).</summary>
+    private TeletextSoftCandidates? _broadcastSoft;
     private int _broadcastRangeStartPacket;
     private int? _broadcastRangeEndPacketExclusive;
     private int? _broadcastRangeEndSampleHeaderPacket;
@@ -425,6 +428,7 @@ public partial class MainWindow : Window
         public VbiTapeFormat? VbiTapeFormat { get; set; }
         public bool? VbiEqualizeLineLevels { get; set; }
         public bool? Level15Mode { get; set; }
+        public bool? WriteSoftCandidates { get; set; }
         public bool? VbiAdvancedMode { get; set; }
         public string? LastCaptureCardPresetName { get; set; }
         public string? LastLiveCaptureInterface { get; set; }
@@ -1490,6 +1494,13 @@ public partial class MainWindow : Window
             Content = "Level 1.5 service (Italy): double width and double size are reception errors",
             IsChecked = _sessionState.Level15Mode == true,
         };
+        var writeSoftCandidates = new CheckBox
+        {
+            Content = "Write soft candidates (.soft) next to deconvolved captures",
+            IsChecked = _sessionState.WriteSoftCandidates ?? true,
+        };
+        ToolTip.SetTip(writeSoftCandidates,
+            "Keeps the 2nd and 3rd candidate of every character, for the smart squash. Compatible with deplo-text (teletext deconvolve --soft).");
         ToolTip.SetTip(level15Mode,
             "Deconvolution and squash never produce double width or double size, and pages show them as spaces, like a Level 1.5 receiver.");
 
@@ -1516,6 +1527,7 @@ public partial class MainWindow : Window
                     preview,
                     new TextBlock { Text = "Teletext level", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 0, 0) },
                     level15Mode,
+                    writeSoftCandidates,
                     new TextBlock { Text = "FFmpeg path", FontWeight = FontWeight.SemiBold, Margin = new Thickness(0, 6, 0, 0) },
                     new StackPanel
                     {
@@ -1565,6 +1577,7 @@ public partial class MainWindow : Window
             _sessionState.UiScalePercent = uiScalePercentages[Math.Max(uiScale.SelectedIndex, 0)];
             bool level15Changed = (_sessionState.Level15Mode == true) != (level15Mode.IsChecked == true);
             _sessionState.Level15Mode = level15Mode.IsChecked == true;
+            _sessionState.WriteSoftCandidates = writeSoftCandidates.IsChecked == true;
             if (level15Changed)
                 ApplyLevel15Preference();
             if (!_ffmpegFoundAutomatically)
@@ -1587,6 +1600,27 @@ public partial class MainWindow : Window
         };
         await dialog.ShowDialog(this);
     }
+
+    /// <summary>Use the soft deconvolution candidates in <paramref name="softPath"/>
+    /// for the open broadcast, if they cover exactly its packets.</summary>
+    private void LoadBroadcastSoftCandidates(string softPath)
+    {
+        _broadcastSoft = null;
+        if (!File.Exists(softPath)) return;
+        try
+        {
+            var soft = TeletextSoftCandidates.Read(softPath);
+            if (soft.Count == _broadcastPackets.Count)
+                _broadcastSoft = soft;
+        }
+        catch (Exception ex) when (ex is IOException or InvalidDataException)
+        {
+        }
+    }
+
+    /// <summary>Soft candidates of the open broadcast, if still aligned with it.</summary>
+    private TeletextSoftCandidates? CurrentBroadcastSoftCandidates =>
+        _broadcastSoft is { } soft && soft.Count == _broadcastPackets.Count ? soft : null;
 
     /// <summary>Show every open page again as a Level 1.5 receiver would, or not
     /// (see <see cref="TeletextLevel15"/>).</summary>
@@ -9042,6 +9076,8 @@ public partial class MainWindow : Window
             return;
         }
         string temporaryOutput = Path.Combine(Path.GetTempPath(), $"TeletextRecoveReese-{Guid.NewGuid():N}.t42");
+        string temporarySoft = TeletextSoftCandidates.PathFor(temporaryOutput);
+        bool writeSoft = _sessionState.WriteSoftCandidates ?? true;
         using var cancellation = new CancellationTokenSource();
         var phaseText = new TextBlock { Text = "Preparing OpenCL deconvolution…", TextWrapping = TextWrapping.Wrap };
         var detailText = new TextBlock { Foreground = Brushes.LightGray };
@@ -9194,6 +9230,10 @@ public partial class MainWindow : Window
             {
                 await using var input = new FileStream(inputPath, FileMode.Open, FileAccess.Read, FileShare.Read, 1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
                 await using var output = new FileStream(temporaryOutput, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan);
+                await using var softFile = writeSoft
+                    ? new FileStream(temporarySoft, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan)
+                    : null;
+                await using var softWriter = softFile is null ? null : new TeletextSoftCandidates.Writer(softFile);
                 var options = new VbiCaptureOptions(
                     preset.Name, preset.SampleRate, preset.LineLength, preset.LineStart,
                     preset.LineStartEnd, preset.SampleType == "UInt16", preset.FieldLines,
@@ -9206,7 +9246,8 @@ public partial class MainWindow : Window
                     EqualizeLineLevels: equalizeLineLevels,
                     Level15: _sessionState.Level15Mode == true);
                 result = await VbiDeconvolutionEngine.DeconvolveAsync(
-                    input, output, options, reporter, packetReporter, cancellation.Token);
+                    input, output, options, reporter, packetReporter, cancellation.Token,
+                    softOutput: softWriter);
             }
             catch (Exception ex) { failure = ex; }
             await Dispatcher.UIThread.InvokeAsync(() =>
@@ -9312,6 +9353,11 @@ public partial class MainWindow : Window
                 try
                 {
                     File.Copy(temporaryOutput, savedOutputPath, overwrite: true);
+                    string savedSoftPath = TeletextSoftCandidates.PathFor(savedOutputPath);
+                    if (File.Exists(temporarySoft))
+                        File.Copy(temporarySoft, savedSoftPath, overwrite: true);
+                    else if (File.Exists(savedSoftPath))
+                        File.Delete(savedSoftPath); // a stale .soft would not match the new .t42
                 }
                 catch (Exception ex)
                 {
@@ -9324,6 +9370,8 @@ public partial class MainWindow : Window
             string decodedPath = savedOutputPath ?? temporaryOutput;
             await using var decoded = File.OpenRead(decodedPath);
             await LoadBroadcastStreamAsync(decoded, savedOutputPath ?? inputPath);
+            if (savedOutputPath is null)
+                LoadBroadcastSoftCandidates(temporarySoft);
             if (savedOutputPath is not null)
             {
                 await RememberFileAsync(savedOutputPath, broadcast: true);
@@ -9344,6 +9392,7 @@ public partial class MainWindow : Window
         finally
         {
             try { if (File.Exists(temporaryOutput)) File.Delete(temporaryOutput); } catch { }
+            try { if (File.Exists(temporarySoft)) File.Delete(temporarySoft); } catch { }
         }
     }
 
@@ -9658,6 +9707,7 @@ public partial class MainWindow : Window
         {
             _store.Clear();
             _broadcastPackets.Clear();
+            _broadcastSoft = null;
             ResetBroadcastSampleRange();
             ClearBroadcastPane();
             await IndexBroadcastStreamAsync(
@@ -9667,6 +9717,9 @@ public partial class MainWindow : Window
                 percent => UpdateLoadingProgress(true, percent));
             _broadcastStreamIdentity = AnalyzeTeletextStreamIdentity(_broadcastPackets);
             _broadcastFilePath = filePath;
+            if (filePath is not null
+                && string.Equals(Path.GetExtension(filePath), ".t42", StringComparison.OrdinalIgnoreCase))
+                LoadBroadcastSoftCandidates(TeletextSoftCandidates.PathFor(filePath));
             BroadcastFilePathText.Text = FormatFileFooter(filePath, _store.TotalInstanceCount);
             // Page-menu actions must target the capture that was just opened.
             BroadcastGrid.IsActive = true;
@@ -9767,6 +9820,7 @@ public partial class MainWindow : Window
         {
             _store.Clear();
             _broadcastPackets.Clear();
+            _broadcastSoft = null;
             ResetBroadcastSampleRange();
             ClearBroadcastPane();
             _squashPaneEstablished = false;
@@ -13015,6 +13069,19 @@ public partial class MainWindow : Window
         };
         ToolTip.SetTip(groupByContent,
             "Subcodes are often misread on bad tapes: separates mixed subpages, merges split ones and assigns unique subcodes. Replaces rotating page detection.");
+        TeletextSoftCandidates? availableSoft = CurrentBroadcastSoftCandidates;
+        var useSoftCandidates = new CheckBox
+        {
+            Content = availableSoft is null
+                ? "Use soft deconvolution candidates (no .soft file for this broadcast)"
+                : "Use soft deconvolution candidates (.soft file found)",
+            IsChecked = availableSoft is not null,
+            IsEnabled = availableSoft is not null && learnConfusions.IsChecked == true,
+        };
+        ToolTip.SetTip(useSoftCandidates,
+            "The 2nd and 3rd candidates of every character from the deconvolution decide between disagreeing receptions of subpages received at most twice.");
+        learnConfusions.IsCheckedChanged += (_, _) =>
+            useSoftCandidates.IsEnabled = availableSoft is not null && learnConfusions.IsChecked == true;
         var requireServiceHeader = new CheckBox
         {
             Content = "Require service-name header match",
@@ -13105,6 +13172,7 @@ public partial class MainWindow : Window
                             FontSize = 16,
                         },
                         learnConfusions,
+                        useSoftCandidates,
                         rebuildHeaders,
                         groupByContent,
                         new StackPanel
@@ -13140,6 +13208,9 @@ public partial class MainWindow : Window
                 KeepInfrequentlyReceivedRows = keepInfrequentlyReceivedRows.IsChecked == true,
                 SeparateContentVariants = separateContentVariants.IsChecked == true,
                 Level15 = _sessionState.Level15Mode == true,
+                SoftCandidates = useSoftCandidates.IsChecked == true && learnConfusions.IsChecked == true
+                    ? availableSoft
+                    : null,
                 RequireServiceHeader = requireServiceHeader.IsChecked == true,
                 MinimumHeaderSimilarityPercent = (int)(headerSimilarity.Value ?? 60),
                 UseLearnedConfusions = learnConfusions.IsChecked == true,
@@ -13226,6 +13297,7 @@ public partial class MainWindow : Window
                 .Skip(rangeStart)
                 .Take(rangeEndExclusive - rangeStart)
                 .ToList();
+            options.SoftCandidatesOffset = rangeStart;
             var packets = await Task.Run(() => RecoverySquasher.Build(
                 recoveryPackets,
                 options,

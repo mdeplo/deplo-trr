@@ -143,7 +143,83 @@ internal sealed class OpenClVhsPatternMatcher : IDisposable
             }
             if (lane == 0) output[ch] = values[local_indices[0]];
         }
+
+        // Soft deconvolution (deplo-trr fork): the three closest distinct byte values.
+        // Patterns are grouped by value; each lane finds the closest pattern of its
+        // groups (ties: lowest original index, as match_fused), lane 0 then keeps the
+        // best three groups. The first value is the one match_fused returns.
+        __kernel void match_top3(
+            __global const float *input, const int input_offset,
+            __global const uchar *patterns, __global const int *original_index,
+            __global const int *group_start, __global const int *group_count,
+            __global const uchar *group_value, const int groups,
+            __global uchar *output_values, __global float *output_scores,
+            const int pattern_width, const int range_low, const int range_high,
+            __local float *group_score, __local int *group_index)
+        {
+            int lane = get_local_id(0);
+            int lanes = get_local_size(0);
+            int ch = get_group_id(1);
+            int input_index = input_offset + ch * 8 + range_low;
+            int length = range_high - range_low;
+            for (int g = lane; g < groups; g += lanes) {
+                float best_score = 3.402823466e+38F;
+                int best_index = 0x7FFFFFFF;
+                int first = group_start[g], last = first + group_count[g];
+                for (int pattern = first; pattern < last; ++pattern) {
+                    int pattern_index = pattern * pattern_width + range_low;
+                    float score = 0.0f;
+                    int i = 0;
+                    for (; i + 3 < length; i += 4) {
+                        float4 pattern_values = convert_float4(vload4(0, patterns + pattern_index + i));
+                        float4 d = vload4(0, input + input_index + i) - pattern_values;
+                        score += dot(d, d);
+                    }
+                    for (; i < length; ++i) {
+                        float d = input[input_index + i] - (float)patterns[pattern_index + i];
+                        score += d * d;
+                    }
+                    int index = original_index[pattern];
+                    if (score < best_score || (score == best_score && index < best_index)) {
+                        best_score = score;
+                        best_index = index;
+                    }
+                }
+                group_score[g] = best_score;
+                group_index[g] = best_index;
+            }
+            barrier(CLK_LOCAL_MEM_FENCE);
+            if (lane == 0) {
+                int chosen[3] = { -1, -1, -1 };
+                for (int rank = 0; rank < 3; ++rank) {
+                    int best = -1;
+                    for (int g = 0; g < groups; ++g) {
+                        if (g == chosen[0] || g == chosen[1]) continue;
+                        if (best < 0 || group_score[g] < group_score[best]
+                            || (group_score[g] == group_score[best] && group_index[g] < group_index[best]))
+                            best = g;
+                    }
+                    chosen[rank] = best;
+                    output_values[ch * 3 + rank] = best < 0 ? 0 : group_value[best];
+                    output_scores[ch * 3 + rank] = best < 0 ? 3.402823466e+38F : group_score[best];
+                }
+            }
+        }
         """;
+
+    /// <summary>A pattern table sorted by value for <c>match_top3</c>.</summary>
+    private sealed class GroupedGpuTable
+    {
+        public required int Width;
+        public required int Start;
+        public required int End;
+        public required int Groups;
+        public required IntPtr Patterns;
+        public required IntPtr OriginalIndices;
+        public required IntPtr GroupStarts;
+        public required IntPtr GroupCounts;
+        public required IntPtr GroupValues;
+    }
 
     private sealed class GpuTable
     {
@@ -168,6 +244,10 @@ internal sealed class OpenClVhsPatternMatcher : IDisposable
     private readonly GpuTable _full;
     private readonly GpuTable _parity;
     private readonly GpuTable _hamming;
+    private readonly IntPtr _top3Kernel;
+    private readonly GroupedGpuTable? _paritySoft;
+    private readonly IntPtr _softValues;
+    private readonly IntPtr _softScores;
     private bool _disposed;
 
     public string DeviceDescription { get; }
@@ -195,7 +275,7 @@ internal sealed class OpenClVhsPatternMatcher : IDisposable
             "No OpenCL loader was found. Install an OpenCL ICD loader and a driver for the capture machine's GPU.");
     }
 
-    public OpenClVhsPatternMatcher(VbiTapeFormat tapeFormat = VbiTapeFormat.Vhs, bool level15 = false)
+    public OpenClVhsPatternMatcher(VbiTapeFormat tapeFormat = VbiTapeFormat.Vhs, bool level15 = false, bool soft = false)
     {
         Check(clGetPlatformIDs(0, IntPtr.Zero, out uint platformCount), "enumerating OpenCL platforms");
         if (platformCount == 0) throw new InvalidOperationException("No OpenCL platform was found.");
@@ -264,9 +344,18 @@ internal sealed class OpenClVhsPatternMatcher : IDisposable
         _input = CreateBuffer(MemReadOnly, 368 * sizeof(float));
         _output = CreateBuffer(MemReadWrite, 42);
         _full = LoadTable(VbiPatternResources.OpenFull(tapeFormat));
-        _parity = LoadTable(level15
+        Stream OpenParity() => level15
             ? TeletextLevel15.FilterPatternTable(VbiPatternResources.OpenParity(tapeFormat))
-            : VbiPatternResources.OpenParity(tapeFormat));
+            : VbiPatternResources.OpenParity(tapeFormat);
+        _parity = LoadTable(OpenParity());
+        if (soft)
+        {
+            _top3Kernel = clCreateKernel(_program, "match_top3", out createError);
+            Check(createError, "creating the OpenCL top-3 matcher kernel");
+            _paritySoft = LoadGroupedTable(OpenParity());
+            _softValues = CreateBuffer(MemReadWrite, 42 * 3);
+            _softScores = CreateBuffer(MemReadWrite, 42 * 3 * sizeof(float));
+        }
         _hamming = LoadTable(VbiPatternResources.OpenHamming(tapeFormat));
     }
 
@@ -274,6 +363,99 @@ internal sealed class OpenClVhsPatternMatcher : IDisposable
     public byte[] MatchHamming(int inputOffset, int count) => Match(_hamming, inputOffset, count);
     public byte[] MatchParity(int inputOffset, int count) => Match(_parity, inputOffset, count);
     public byte[] MatchFull(int inputOffset, int count) => Match(_full, inputOffset, count);
+
+    /// <summary>Soft match of displayable characters: for each, the three closest
+    /// distinct byte values (with parity) and their squared distances. The first
+    /// value equals <see cref="MatchParity"/>. Requires the matcher to be created
+    /// with <c>soft: true</c>.</summary>
+    public (byte[] Values, float[] Scores) MatchParitySoft(int inputOffset, int count)
+    {
+        GroupedGpuTable table = _paritySoft
+            ?? throw new InvalidOperationException("The matcher was created without soft output.");
+        const int localSize = 128;
+        SetArg(_top3Kernel, 0, _input);
+        SetArg(_top3Kernel, 1, inputOffset);
+        SetArg(_top3Kernel, 2, table.Patterns);
+        SetArg(_top3Kernel, 3, table.OriginalIndices);
+        SetArg(_top3Kernel, 4, table.GroupStarts);
+        SetArg(_top3Kernel, 5, table.GroupCounts);
+        SetArg(_top3Kernel, 6, table.GroupValues);
+        SetArg(_top3Kernel, 7, table.Groups);
+        SetArg(_top3Kernel, 8, _softValues);
+        SetArg(_top3Kernel, 9, _softScores);
+        SetArg(_top3Kernel, 10, table.Width);
+        SetArg(_top3Kernel, 11, table.Start);
+        SetArg(_top3Kernel, 12, table.End);
+        SetLocalArg(_top3Kernel, 13, table.Groups * sizeof(float));
+        SetLocalArg(_top3Kernel, 14, table.Groups * sizeof(int));
+        Check(clEnqueueNDRangeKernel(
+            _queue, _top3Kernel, 2, null,
+            new nuint[] { localSize, (nuint)count },
+            new nuint[] { localSize, 1 }, 0, null, null),
+            "running OpenCL top-3 pattern matching");
+        var values = new byte[count * 3];
+        var scores = new float[count * 3];
+        Read(_softValues, values);
+        Read(_softScores, scores);
+        return (values, scores);
+    }
+
+    private GroupedGpuTable LoadGroupedTable(Stream stream)
+    {
+        using (stream)
+        using (var reader = new BinaryReader(stream))
+        {
+            Span<byte> header = stackalloc byte[14];
+            reader.ReadExactly(header);
+            int width = checked((int)BinaryPrimitives.ReadUInt32BigEndian(header));
+            int outputWidth = checked((int)BinaryPrimitives.ReadUInt32BigEndian(header[4..]));
+            int count = checked((int)BinaryPrimitives.ReadUInt32BigEndian(header[8..]));
+            if (outputWidth != 1) throw new InvalidDataException("Unsupported VBI pattern output width.");
+            byte[] patternBytes = reader.ReadBytes(checked(width * count));
+            byte[] values = reader.ReadBytes(count);
+            if (patternBytes.Length != width * count || values.Length != count)
+                throw new EndOfStreamException("A bundled VBI pattern table is truncated.");
+            int start = header[12], end = header[13];
+
+            int[] order = Enumerable.Range(0, count).OrderBy(index => values[index]).ThenBy(index => index).ToArray();
+            var sorted = new byte[patternBytes.Length];
+            for (int target = 0; target < count; target++)
+                Array.Copy(patternBytes, order[target] * width, sorted, target * width, width);
+            var groupValues = new List<byte>();
+            var groupStarts = new List<int>();
+            var groupCounts = new List<int>();
+            for (int target = 0; target < count; target++)
+            {
+                byte value = values[order[target]];
+                if (groupValues.Count == 0 || groupValues[^1] != value)
+                {
+                    groupValues.Add(value);
+                    groupStarts.Add(target);
+                    groupCounts.Add(0);
+                }
+                groupCounts[^1]++;
+            }
+
+            IntPtr Upload<T>(T[] data) where T : unmanaged
+            {
+                IntPtr buffer = CreateBuffer(MemReadOnly, data.Length * Marshal.SizeOf<T>());
+                Write(buffer, data);
+                return buffer;
+            }
+            return new GroupedGpuTable
+            {
+                Width = width,
+                Start = start,
+                End = end,
+                Groups = groupValues.Count,
+                Patterns = Upload(sorted),
+                OriginalIndices = Upload(order),
+                GroupStarts = Upload(groupStarts.ToArray()),
+                GroupCounts = Upload(groupCounts.ToArray()),
+                GroupValues = Upload(groupValues.ToArray()),
+            };
+        }
+    }
 
     private byte[] Match(GpuTable table, int inputOffset, int count)
     {
@@ -344,10 +526,10 @@ internal sealed class OpenClVhsPatternMatcher : IDisposable
         finally { handle.Free(); }
     }
 
-    private void Read(IntPtr buffer, byte[] data)
+    private void Read<T>(IntPtr buffer, T[] data) where T : unmanaged
     {
         GCHandle handle = GCHandle.Alloc(data, GCHandleType.Pinned);
-        try { Check(clEnqueueReadBuffer(_queue, buffer, True, 0, (nuint)data.Length, handle.AddrOfPinnedObject(), 0, null, null), "reading OpenCL output"); }
+        try { Check(clEnqueueReadBuffer(_queue, buffer, True, 0, (nuint)(data.Length * Marshal.SizeOf<T>()), handle.AddrOfPinnedObject(), 0, null, null), "reading OpenCL output"); }
         finally { handle.Free(); }
     }
 
@@ -381,8 +563,13 @@ internal sealed class OpenClVhsPatternMatcher : IDisposable
                  {
                      _full.Patterns, _full.Values, _parity.Patterns, _parity.Values,
                      _hamming.Patterns, _hamming.Values, _input, _output,
+                     _softValues, _softScores,
+                     _paritySoft?.Patterns ?? IntPtr.Zero, _paritySoft?.OriginalIndices ?? IntPtr.Zero,
+                     _paritySoft?.GroupStarts ?? IntPtr.Zero, _paritySoft?.GroupCounts ?? IntPtr.Zero,
+                     _paritySoft?.GroupValues ?? IntPtr.Zero,
                  })
             if (value != IntPtr.Zero) clReleaseMemObject(value);
+        if (_top3Kernel != IntPtr.Zero) clReleaseKernel(_top3Kernel);
         if (_correlateKernel != IntPtr.Zero) clReleaseKernel(_correlateKernel);
         if (_reduceKernel != IntPtr.Zero) clReleaseKernel(_reduceKernel);
         if (_finishKernel != IntPtr.Zero) clReleaseKernel(_finishKernel);
