@@ -192,7 +192,8 @@ public partial class MainWindow
                 ExtraRoll: _sessionState.VbiExtraRoll ?? 0,
                 TapeFormat: _sessionState.VbiTapeFormat ?? VbiTapeFormat.Vhs,
                 EqualizeLineLevels: _sessionState.VbiEqualizeLineLevels ?? false,
-                Level15: _sessionState.Level15Mode == true);
+                Level15: _sessionState.Level15Mode == true,
+                Mlse: _sessionState.VbiMlse ?? false);
 
             running = true;
             cancellation = new CancellationTokenSource();

@@ -179,6 +179,8 @@ The editor uses one or two synchronized panes:
   [TAPE_PATTERNS.md](TAPE_PATTERNS.md).
 - The smart squash can correct words with an Italian dictionary: see
   [WORD_CORRECTION.md](WORD_CORRECTION.md).
+- Deconvolution can read every line again with an MLSE decoder ported from
+  Teletext Rescue: see [MLSE.md](MLSE.md).
 - The interface is also available in Italian (Preferences → Language): see
   [LOCALIZATION.md](LOCALIZATION.md).
   

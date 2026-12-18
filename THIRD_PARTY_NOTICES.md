@@ -72,3 +72,11 @@ The word correction (`SmartWordCorrector`, `SmartLanguage`) and the list of
 manual corrections `TeletextRecoveReese.Core/Assets/Words/overrides_it.tsv` are
 ported from the smart squash of deplo-text, a fork of Alistair Buxton's
 vhs-teletext, distributed under the GNU General Public License, version 3.
+
+## Teletext Rescue MLSE decoder
+
+The MLSE decoder (`TeletextRecoveReese.Core/TeletextMlse.cs`) is ported from
+Teletext Rescue by AssunaYuuki (`cpp/src/legacy/src/mlse.cpp` and
+`decode_vbi.cpp`), <https://github.com/AssunaYuuki/teletext_rescue>,
+Copyright (c) 2026 AssunaYuuki, distributed under the GNU General Public
+License, version 3.
