@@ -78,9 +78,10 @@ public static partial class RecoverySquasher
         reportProgress?.Invoke("Finalizing captured pages", 1, 1);
 
         var knownAddresses = store.GetKnownAddresses().ToList();
-        var headerProfile = BuildServiceHeaderProfile(
+        var headerProfile = BuildServiceHeaderProfiles(
             store,
             knownAddresses,
+            options,
             reportProgress,
             cancellationToken);
         var smart = PrepareSmart(broadcastPackets, store, knownAddresses, options, reportProgress, cancellationToken);
@@ -374,7 +375,7 @@ public static partial class RecoverySquasher
         PageStore store,
         (int magazine, int page, int subpage) address,
         RecoverySquashOptions options,
-        IReadOnlyList<(int Offset, int Value)> headerProfile,
+        IReadOnlyList<IReadOnlyList<(int Offset, int Value)>> headerProfile,
         CancellationToken cancellationToken)
     {
         var versions = store.GetInstances(address.magazine, address.page, address.subpage);
@@ -386,7 +387,7 @@ public static partial class RecoverySquasher
         int page,
         int subpage,
         RecoverySquashOptions options,
-        IReadOnlyList<(int Offset, int Value)> headerProfile,
+        IReadOnlyList<IReadOnlyList<(int Offset, int Value)>> headerProfile,
         CancellationToken cancellationToken)
     {
         if (versions.Count < Math.Max(options.MinimumReceptions, 1)) return false;
@@ -398,7 +399,7 @@ public static partial class RecoverySquasher
             .Count(row => versions.Any(instance => instance.Page.RawRows[row] is { Length: 42 }));
         if (bodyRows < Math.Clamp(options.MinimumBodyRows, 0, 24)) return false;
 
-        if (!options.RequireServiceHeader || headerProfile.Count < 4) return true;
+        if (!options.RequireServiceHeader || headerProfile.Count == 0) return true;
         int bestSimilarity = 0;
         foreach (var instance in versions)
         {
