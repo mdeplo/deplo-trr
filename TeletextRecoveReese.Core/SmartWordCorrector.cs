@@ -63,6 +63,12 @@ public sealed class SmartWordCorrector
 {
     private const string Edge = ".,;:\"()!?-*/+°%";
     private static readonly Regex Token = new(@"[^\s-]+", RegexOptions.Compiled);
+    // A parenthesis or a quote inside a token is either a letter read wrong
+    // (AUDI(EL, SETT"MBRE) or the end of the word ("impaginazionj(pppz", the word
+    // then mosaic garbage): the whole token is tried first, then its parts.
+    private static readonly Regex InnerPart = new(@"[^()""]+", RegexOptions.Compiled);
+    private const double AgreementBonus = 1.5;
+    private const int LearnedConfusion = 20;
 
     private readonly SmartLanguage _language;
     private readonly SmartConfusionModel _model;
@@ -230,15 +236,38 @@ public sealed class SmartWordCorrector
         return result;
     }
 
-    private (string Word, double Margin)? Decide(string word, Dictionary<string, double> candidates)
+    /// <summary>Every substitution from the read word to the candidate is a
+    /// confusion the capture showed at least <see cref="LearnedConfusion"/> times.</summary>
+    private bool OnlyLearnedConfusions(string word, string candidate)
+    {
+        for (int i = 0; i < word.Length; i++)
+        {
+            if (word[i] == candidate[i]) continue;
+            int truth = Code(candidate[i]), observed = Code(word[i]);
+            if (truth < 0 || observed < 0 || _model.ConfusionCount(truth, observed) < LearnedConfusion) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Candidates that differ from each other only in the final vowel
+    /// (ultime / ultimi, Variazione / Variazioni) cannot be told apart by the
+    /// word alone: the article or preposition before it decides.</summary>
+    private static double Context(string candidate, string? previous)
+    {
+        if (previous is null || candidate.Length < 3) return 0;
+        char last = char.ToLowerInvariant(candidate[^1]);
+        return SmartLanguage.Agreement(previous) == last ? AgreementBonus : 0;
+    }
+
+    private (string Word, double Margin)? Decide(string word, Dictionary<string, double> candidates, string? previous = null)
     {
         if (candidates.Count == 0) return null;
         var ranked = candidates
-            .Select(pair => (Score: pair.Value + 1.2 * _language.WordScore(pair.Key), Word: pair.Key))
+            .Select(pair => (Score: pair.Value + 1.2 * _language.WordScore(pair.Key) + Context(pair.Key, previous), Word: pair.Key))
             .OrderByDescending(entry => entry.Score)
             .ThenByDescending(entry => entry.Word, StringComparer.Ordinal)
             .ToList();
-        double own = _language.Known(word) ? 1.2 * _language.WordScore(word) : -1e9;
+        double own = _language.Known(word) ? 1.2 * _language.WordScore(word) + Context(word, previous) : -1e9;
         var (bestScore, best) = ranked[0];
         double second = Math.Max(ranked.Count > 1 ? ranked[1].Score : -1e9, own);
         double margin = Math.Min(bestScore - second, 99.0);
@@ -250,9 +279,14 @@ public sealed class SmartWordCorrector
             int i = word[0] != best[0] ? 0 : 1;
             if (Code(best[i]) < 0 || Code(word[i]) < 0 || _model.ConfusionCount(Code(best[i]), Code(word[i])) < 20) return null;
         }
-        if (substitutions >= 2) need = word.Length >= 7 ? Math.Max(need, 3.0) : 99;
+        bool learned = OnlyLearnedConfusions(word, best);
+        // Two substitutions in a short word only along confusions the capture
+        // keeps making (viinj -> viene: i and j both read for e).
+        if (substitutions >= 2) need = word.Length >= 7 ? Math.Max(need, 3.0) : learned && word.Length >= 5 && substitutions == 2 ? 3.0 : 99;
         if (substitutions >= 3) need = Math.Max(need, 5.0);
-        if (char.IsUpper(word[0]) && word.Skip(1).Any(char.IsLower)) need += 1.0;
+        // A capitalised word may be a name the dictionary lacks; less so when
+        // the change is a confusion of this capture (Notizii -> Notizie).
+        if (char.IsUpper(word[0]) && word.Skip(1).Any(char.IsLower)) need += learned ? 0.5 : 1.0;
         if (best.Contains('\'') && !word.Contains('\'')) need += 0.5;
         if (margin < need) return null;
         if (char.IsUpper(word[0]) && char.IsLower(best[0])
@@ -328,9 +362,27 @@ public sealed class SmartWordCorrector
         var cache = new Dictionary<string, (string Word, double Margin)?>(StringComparer.Ordinal);
         int changed = 0;
         char at = Char(0x40);
-        foreach (var (word, positions, split) in items)
+        for (int itemIndex = 0; itemIndex < items.Count; itemIndex++)
         {
+            var (word, positions, split) = items[itemIndex];
             cancellationToken.ThrowIfCancellationRequested();
+            string? previous = itemIndex > 0 && items[itemIndex - 1].Positions[0].Row.Subpage == positions[0].Row.Subpage
+                ? items[itemIndex - 1].Word
+                : null;
+            if (previous is not null && SmartLanguage.Agreement(previous) is null) previous = null;
+            if (Correct(word, positions, split, previous) || word.IndexOfAny(['(', ')', '"']) < 0) continue;
+            foreach (Match part in InnerPart.Matches(word))
+            {
+                int a = part.Index, b = part.Index + part.Length;
+                while (a < b && Edge.Contains(word[a])) a++;
+                while (b > a && Edge.Contains(word[b - 1])) b--;
+                if (b - a >= 2) Correct(word[a..b], positions.GetRange(a, b - a), false, part.Index == 0 ? previous : null);
+            }
+        }
+        return changed;
+
+        bool Correct(string word, List<(SmartWordRow Row, int Column)> positions, bool split, string? previous)
+        {
             string? replacement = null, reason = null;
             if (word.Length >= 2 && word.All(c => c == at))
             {
@@ -359,10 +411,11 @@ public sealed class SmartWordCorrector
                 if (!_language.Known(word) || ambiguous)
                 {
                     (string Word, double Margin)? decision;
+                    string key = previous is null ? word : SmartLanguage.Agreement(previous) + "\0" + word;
                     if (ambiguous)
-                        decision = Decide(word, Candidates(word, positions, 3));
-                    else if (!cache.TryGetValue(word, out decision))
-                        cache[word] = decision = Decide(word, Candidates(word, positions, 3));
+                        decision = Decide(word, Candidates(word, positions, 3), previous);
+                    else if (!cache.TryGetValue(key, out decision))
+                        cache[key] = decision = Decide(word, Candidates(word, positions, 3), previous);
                     if (decision is { } d)
                     {
                         replacement = d.Word;
@@ -398,7 +451,7 @@ public sealed class SmartWordCorrector
                 }
             }
             if (replacement is null || replacement == word || replacement.Length != word.Length
-                || replacement.Any(c => Code(c) < 0)) continue;
+                || replacement.Any(c => Code(c) < 0)) return false;
             for (int i = 0; i < positions.Count; i++)
             {
                 var (row, column) = positions[i];
@@ -408,7 +461,7 @@ public sealed class SmartWordCorrector
             _changes.Add(new SmartWordChange(positions[0].Row.Subpage, positions[0].Row.Row, positions[0].Column,
                 word, replacement, reason + (split ? " (hyphen)" : "")));
             changed++;
+            return true;
         }
-        return changed;
     }
 }
