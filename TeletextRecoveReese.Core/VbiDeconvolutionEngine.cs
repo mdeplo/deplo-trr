@@ -173,6 +173,11 @@ public static class VbiDeconvolutionEngine
         VbiLineGainNormalizer? lineGain = options.EqualizeLineLevels
             ? new VbiLineGainNormalizer(options.IsUInt16)
             : null;
+        // MLSE (fork, see TeletextMlse): the channel is learnt in order from the
+        // first lines, then every line is read again with it in parallel.
+        TeletextMlse? mlse = options.Mlse ? new TeletextMlse(TeletextMlse.WstModel()) : null;
+        bool mlseReady = false;
+        int mlseTried = 0;
 
         async Task<List<CapturedLine>> ReadBatchAsync()
         {
@@ -254,6 +259,25 @@ public static class VbiDeconvolutionEngine
             var decodedSoft = softOutput is not null ? new byte[]?[preparedLines.Length] : null;
             var bitsObserver = packetObserver as IVbiPacketBitsObserver;
             var decodedBits = bitsObserver is not null ? new float[]?[preparedLines.Length] : null;
+            var samplesObserver = packetObserver as IVbiPacketSamplesObserver;
+            var decodedSamples = samplesObserver is not null ? new float[]?[preparedLines.Length] : null;
+            if (mlse is not null && !mlseReady)
+            {
+                foreach (PreparedLine? line in preparedLines)
+                {
+                    if (mlse.N > TeletextMlse.WarmPackets || mlseTried >= TeletextMlse.WarmLines) break;
+                    if (line?.Oversampled is not { } samples) continue;
+                    mlse.Decode(samples, TeletextMlse.SearchFrom, TeletextMlse.SearchTo, TeletextMlse.SearchStep, learn: true);
+                    mlseTried++;
+                }
+                if (mlse.N > TeletextMlse.WarmPackets || mlseTried >= TeletextMlse.WarmLines)
+                {
+                    // Too few good packets to learn from: this recording is left to the patterns.
+                    mlseReady = mlse.N >= TeletextMlse.MinimumWarmPackets;
+                    if (!mlseReady) mlse = null;
+                }
+            }
+            TeletextMlse? lineMlse = mlseReady ? mlse : null;
             int nextDecodeIndex = -1;
             await Task.WhenAll(Enumerable.Range(0, workerCount).Select(worker => Task.Run(() =>
             {
@@ -268,11 +292,20 @@ public static class VbiDeconvolutionEngine
                     float[] bits = prepared.Pll ?? prepared.Nominal;
                     matcher.UploadLine(bits);
                     byte[] packet = DecodePacket(matcher, bits, decodedSoft is not null, out byte[]? softRecord);
+                    if (packet.Length == 42 && lineMlse is not null && prepared.Oversampled is { } samples)
+                    {
+                        MlseResult read = lineMlse.Decode(
+                            samples, TeletextMlse.SearchFrom, TeletextMlse.SearchTo, TeletextMlse.SearchStep, learn: false);
+                        // Only a confident MLSE reading replaces the patterns' one;
+                        // the soft candidates belong to the patterns' reading.
+                        if (read.Good) { packet = read.Data; softRecord = null; }
+                    }
                     if (packet.Length == 42)
                     {
                         decoded[index] = packet;
                         if (decodedSoft is not null) decodedSoft[index] = softRecord;
                         if (decodedBits is not null) decodedBits[index] = bits;
+                        if (decodedSamples is not null) decodedSamples[index] = prepared.Oversampled;
                     }
                 }
             }, cancellationToken))).ConfigureAwait(false);
@@ -296,6 +329,8 @@ public static class VbiDeconvolutionEngine
                         packetObserver?.OnPacket(processed - 1, packet);
                         if (decodedBits?[index] is { } packetBits)
                             bitsObserver!.OnPacketBits(processed - 1, packet, packetBits);
+                        if (decodedSamples?[index] is { } packetSamples)
+                            samplesObserver!.OnPacketSamples(processed - 1, packet, packetSamples);
                         if (decodedPackets?.IsEnabled == true)
                         {
                             previewBatch.Add((byte[])packet.Clone());
@@ -423,7 +458,10 @@ public static class VbiDeconvolutionEngine
 
     private sealed record VbiResamplePlan(int Length, int[] Left, float[] Fraction);
     private sealed record CapturedLine(byte[] Raw, int FieldLine);
-    private sealed record PreparedLine(float[] Nominal, float[]? Pll);
+    // Oversampled (fork): the line at eight samples per bit around the packet,
+    // OversampledMargin samples before its first bit, for IVbiPacketSamplesObserver.
+    private sealed record PreparedLine(float[] Nominal, float[]? Pll, float[]? Oversampled = null);
+    public const int OversampledMargin = 64;
 
     private static VbiResamplePlan CreateResamplePlan(VbiCaptureOptions options)
     {
@@ -924,7 +962,10 @@ public static class VbiDeconvolutionEngine
             ? adjustedBoundaries[TeletextPacketBits]
             : start + TeletextPacketBits * 8.0;
         detectedEndSample = (int)Math.Round(endPosition * bitWidth / 8.0);
-        return new PreparedLine(nominalBits, adjustedBits);
+        var oversampled = new float[DecoderInputBits * 8 + 2 * OversampledMargin];
+        for (int k = 0; k < oversampled.Length; k++)
+            oversampled[k] = samples[Math.Clamp(start - OversampledMargin + k, 0, sampleCount - 1)];
+        return new PreparedLine(nominalBits, adjustedBits, oversampled);
     }
 
     private static double[]? BuildManualEndBoundaries(

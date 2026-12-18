@@ -37,7 +37,10 @@ public sealed record VbiCaptureOptions(
     bool Level15 = false,
     // A pattern table for displayable characters replacing the bundled parity
     // table of the tape format, e.g. one trained on this tape (fork).
-    byte[]? ParityTable = null);
+    byte[]? ParityTable = null,
+    // Read every line again with an MLSE decoder ported from Teletext Rescue and
+    // keep its packet where it is confident (fork, see TeletextMlse).
+    bool Mlse = false);
 
 public readonly record struct VbiDeconvolutionProgress(
     long ProcessedLines,
@@ -78,6 +81,16 @@ public interface IVbiPacketObserver
 public interface IVbiPacketBitsObserver : IVbiPacketObserver
 {
     void OnPacketBits(long lineIndex, byte[] packet, float[] bits);
+}
+
+/// <summary>A packet observer that also receives the line around the packet at
+/// eight samples per bit, before the samples of each bit are averaged; the
+/// first bit of the clock run-in starts at sample
+/// <c>VbiDeconvolutionEngine.OversampledMargin</c> (64). For decoders that read
+/// the signal themselves, e.g. MLSE (deplo-trr fork).</summary>
+public interface IVbiPacketSamplesObserver : IVbiPacketObserver
+{
+    void OnPacketSamples(long lineIndex, byte[] packet, float[] samples);
 }
 
 public interface IVbiDeconvolutionControl

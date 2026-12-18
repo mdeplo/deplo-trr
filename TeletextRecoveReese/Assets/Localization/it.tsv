@@ -925,3 +925,5 @@ _Undo	_Annulla
 _View	_Visualizza
 Help	Aiuto
 Page {0} · subpage {1}	Pagina {0} · sottopagina {1}
+MLSE decoder (Teletext Rescue)	Decoder MLSE (Teletext Rescue)
+Reads every Teletext line again with an MLSE decoder ported from Teletext Rescue and keeps its packet where it is confident. Slower; better on worn tapes.	Rilegge ogni riga Teletext con un decoder MLSE portato da Teletext Rescue e ne tiene il pacchetto dove è sicuro. Più lento; migliore sui nastri usurati.

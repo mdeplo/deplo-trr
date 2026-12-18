@@ -319,6 +319,7 @@ SoftCandidatesRegressions.Run();
 TapeTrainingRegressions.Run();
 WordCorrectionRegressions.Run();
 ServiceHeaderRegressions.Run();
+MlseRegressions.Run();
 
 var cancelled = new CancellationToken(true);
 try
