@@ -66,6 +66,25 @@ public sealed class SmartLanguage
         };
     }
 
+    private static readonly Dictionary<string, char> AgreementWords = BuildAgreement();
+
+    private static Dictionary<string, char> BuildAgreement()
+    {
+        var map = new Dictionary<string, char>(StringComparer.Ordinal);
+        void Add(char vowel, string words) { foreach (string w in words.Split(' ')) map[w] = vowel; }
+        Add('e', "le delle alle dalle nelle sulle colle queste quelle alcune poche molte tante altre tutte");
+        Add('i', "i dei ai dai nei sui coi gli degli agli dagli negli sugli questi quelli quei alcuni pochi molti tanti altri tutti");
+        Add('a', "la della alla dalla nella sulla una questa quella");
+        Add('o', "il del al dal nel sul lo dello allo dallo nello sullo uno questo quello");
+        return map;
+    }
+
+    /// <summary>The final vowel that a noun or adjective after this article,
+    /// articled preposition or determiner takes (le ultime, dei programmi,
+    /// della sera); null when the word sets none.</summary>
+    public static char? Agreement(string word) =>
+        AgreementWords.TryGetValue(word.ToLowerInvariant(), out char vowel) ? vowel : null;
+
     private static SmartLanguage Load(string language)
     {
         var assembly = typeof(SmartLanguage).Assembly;

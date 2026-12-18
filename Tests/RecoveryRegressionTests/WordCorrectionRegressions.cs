@@ -9,6 +9,63 @@ internal static class WordCorrectionRegressions
     {
         LanguageKnowsItalianWords();
         SquashCorrectsMisreadWords();
+        LearnedConfusionsAllowTwoSubstitutionsInShortWords();
+        ArticleDecidesTheFinalVowel();
+        TokensWithAParenthesisAreTriedWholeThenInParts();
+    }
+
+    /// <summary>A capture that keeps reading 'e' as 'i' and as 'j', as the c5_2
+    /// and tmc captures do.</summary>
+    private static SmartConfusionModel ConfusedModel()
+    {
+        var model = new SmartConfusionModel();
+        model.Learn('e', 'i', 200);
+        model.Learn('e', 'j', 200);
+        return model;
+    }
+
+    private static List<SmartWordRow> Rows(params string[] texts) =>
+        texts.Select((text, index) =>
+        {
+            byte[] packet = Row(index + 1, text);
+            return SmartWordRow.FromReceptions(packet, new[] { packet, packet, packet }, 1, index + 1);
+        }).ToList();
+
+    private static void LearnedConfusionsAllowTwoSubstitutionsInShortWords()
+    {
+        var rows = Rows("la notizia viinj data ora");
+        new SmartWordCorrector(SmartLanguage.Italian, ConfusedModel()).Process(rows);
+        Verify("a short word with two learned confusions is corrected (viinj -> viene)",
+            Text(rows[0].Packet) == "la notizia viene data ora", Text(rows[0].Packet));
+        var plain = Rows("la notizia viinj data ora");
+        new SmartWordCorrector(SmartLanguage.Italian, new SmartConfusionModel()).Process(plain);
+        Verify("without those confusions in the capture it is left as read",
+            Text(plain[0].Packet) == "la notizia viinj data ora", Text(plain[0].Packet));
+    }
+
+    /// <summary>ultimj: the readings lean to "ultime" (this capture reads 'e' as
+    /// 'j' far more than 'i'), "ultimi" is the commoner word: not enough alone.
+    /// "le" before it settles it; "gli" is not enough to go against the readings.</summary>
+    private static void ArticleDecidesTheFinalVowel()
+    {
+        var model = new SmartConfusionModel();
+        model.Learn('e', 'j', 400);
+        model.Learn('e', 'i', 20);
+        model.Learn('i', 'j', 20);
+        var rows = Rows("ultimj notizie", "le ultimj notizie", "gli ultimj giorni");
+        new SmartWordCorrector(SmartLanguage.Italian, model).Process(rows);
+        string[] texts = rows.Select(row => Text(row.Packet)).ToArray();
+        Verify("the article before a word decides between endings the word alone cannot (le ultime)",
+            texts[0] == "ultimj notizie" && texts[1] == "le ultime notizie" && texts[2] == "gli ultimj giorni",
+            string.Join(" / ", texts));
+    }
+
+    private static void TokensWithAParenthesisAreTriedWholeThenInParts()
+    {
+        var rows = Rows("prove di impaginazionj(pppz");
+        new SmartWordCorrector(SmartLanguage.Italian, ConfusedModel()).Process(rows);
+        Verify("a word followed by mosaic garbage after a parenthesis is corrected on its own",
+            Text(rows[0].Packet) == "prove di impaginazione(pppz", Text(rows[0].Packet));
     }
 
     private static void Verify(string name, bool condition, string detail = "")

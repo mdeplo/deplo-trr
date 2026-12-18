@@ -24,6 +24,26 @@ Also:
 
 The report lists every change (`RecoverySquashReport.WordChanges`).
 
+### Confusions of the capture
+
+Tapes that read `e` as `i` or `j` leave words that a fixed margin would not
+touch; the confusions the capture shows at least 20 times relax it:
+- a word of 5 or 6 letters may take two substitutions when both are such
+  confusions (`viinj` → `viene`, `oltti` → `oltre`, `ptizzo` → `prezzo`);
+- a capitalised word needs a smaller extra margin when its substitutions are
+  such confusions (`Notizii` → `Notizie`, `Pir` → `Per`);
+- an article or articled preposition before a word decides between endings
+  the word alone cannot tell apart (`dei giornj` → `giorni`, `le ultimj` →
+  `ultime`); it adds to the readings, never overrides them;
+- a token with a parenthesis or a quote inside is tried whole first
+  (`AUDI(EL` → `AUDITEL`), then in parts (`impaginazionj(pppz` →
+  `impaginazione(pppz`).
+
+On c5, c5_2 and tmc this corrected 60, 88 and 34 more words (`ptovj` →
+`prove` 38 times); reviewing them by hand, nearly all are right, a few names
+are doubtful (`Cecili` → `Cecile`). Words still ambiguous without an article
+(`Variazionj`, `annj`) are left as read.
+
 ## Results
 
 - On the 16.37 capture, agreement of the deplo-trr smart squash with the
