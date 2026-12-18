@@ -150,7 +150,7 @@ public sealed class SmartLanguage
             string left = word[..at], right = word[(at + 1)..];
             string l = left.ToLowerInvariant();
             if (right.Length == 0)
-                return AccentedEndings.Contains(l) || (Score(left) >= 2.5 && (l.EndsWith("ta") || l.EndsWith("tu") || l.EndsWith("che")));
+                return AccentedEndings.Contains(l) || AccentedZipf(l) >= 2.5;
             if (!Elision.Contains(l)) return false;
             if (l.Length == 1 && l is not ("l" or "d") && !(l == "c" && right.Length > 0 && "èe".Contains(char.ToLowerInvariant(right[0]))))
                 return false;
@@ -161,9 +161,31 @@ public sealed class SmartLanguage
         return score >= 1.5 || (word.Length <= 2 && score >= 3.0);
     }
 
+    /// <summary>Teletext writes a final accent as an apostrophe (sara' = sarà,
+    /// papa' = papà): the Zipf frequency of the word with its last vowel
+    /// accented, 0 when the language has no such word. (A rule accepting any
+    /// word ending in -ta, -tu or -che made pata' and sata' words, and the word
+    /// correction turned papa' and sara' into them.)</summary>
+    public double AccentedZipf(string word)
+    {
+        if (word.Length < 2) return 0;
+        string stem = word[..^1].ToLowerInvariant();
+        string accents = char.ToLowerInvariant(word[^1]) switch
+        {
+            'a' => "à", 'e' => "èé", 'i' => "ì", 'o' => "ò", 'u' => "ù", _ => "",
+        };
+        return accents.Length == 0 ? 0 : accents.Max(accent => Zipf(stem + accent));
+    }
+
     /// <summary>Mean score of the parts of a word split at its apostrophe.</summary>
     public double WordScore(string word)
     {
+        // A final apostrophe is an accent: score the accented word (sarà).
+        if (word.Length > 2 && word[^1] == '\'' && word.IndexOf('\'') == word.Length - 1)
+        {
+            double accented = AccentedZipf(word[..^1]);
+            if (accented > 0) return accented;
+        }
         string[] parts = word.Split('\'', StringSplitOptions.RemoveEmptyEntries);
         return parts.Length == 0 ? 0 : parts.Average(Score);
     }
