@@ -80,7 +80,7 @@ public static partial class RecoverySquasher
         PageStore store,
         SmartState smart,
         RecoverySquashOptions options,
-        IReadOnlyList<(int Offset, int Value)> headerProfile,
+        IReadOnlyList<IReadOnlyList<(int Offset, int Value)>> headerProfile,
         Action<string, int, int>? reportProgress,
         CancellationToken cancellationToken)
     {

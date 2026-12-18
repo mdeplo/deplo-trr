@@ -43,6 +43,20 @@ holding their subcode, as grouping by address would do, so a single unreadable
 reception does not become a subpage of its own. Every recovered subpage then gets
 a unique subcode. This option replaces "Separate rotating contents".
 
+## More than one service on a tape
+
+The service header filter keeps only pages whose header looks like the
+service's. Upstream it learns one service name for the whole capture, so on a
+tape holding recordings of two channels the one with more pages won and every
+page of the other was dropped: on c5_2, four minutes of CANALE5 followed by
+TELEVIDEO, CANALE5 kept only pages 100-103. Here the headers that do not match
+the first service make a second one (up to four), when at least five page
+addresses share it, its profile has a name (four letters in a row) and its
+letters differ from the services already found: the noise headers that the
+filter exists to drop are the same name read badly, or no name at all. On c5_2
+CANALE5 104-118, 198, 199 and 333 come back; the other captures are unchanged.
+This applies to every squash, smart or not.
+
 ## Not ported
 
 The word-level correction with a dictionary, the vote between pages on recurring
