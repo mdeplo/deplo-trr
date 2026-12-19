@@ -30,6 +30,8 @@ public static class SmartContentGroups
     private const double MergeSimilarity = 0.8;
     private const int Passes = 2;
     private const int MinimumCopies = 3;
+    private const double MinimumWeight = 1e-9;
+    private const double SolidShare = 0.1;
 
     private sealed class Copy
     {
@@ -68,7 +70,8 @@ public static class SmartContentGroups
                 .OrderBy(instance => instance.Page.RawRowPacketIndices[0] < 0 ? int.MaxValue : instance.Page.RawRowPacketIndices[0])
                 .Select(ToCopy)
                 .ToList();
-            var clusters = ReturnSmallClusters(Cluster(copies.Where(copy => copy.HasText).ToList(), cancellationToken));
+            var withText = copies.Where(copy => copy.HasText).ToList();
+            var clusters = ReturnSmallClusters(Cluster(withText, new Evidence(withText), cancellationToken));
             var empty = copies.Where(copy => !copy.HasText).Select(copy => copy.Instance).ToList();
             var groups = clusters
                 .Select(cluster => new SmartPageGroup { Magazine = magazine, Page = page, Versions = cluster })
@@ -99,10 +102,11 @@ public static class SmartContentGroups
         return copy;
     }
 
-    private static List<List<PageInstance>> Cluster(List<Copy> copies, CancellationToken cancellationToken)
+    private static List<List<PageInstance>> Cluster(List<Copy> copies, Evidence evidence, CancellationToken cancellationToken)
     {
         var members = new List<List<int>>();
         var consensus = new List<(byte[] text, bool[] rows)>();
+        var dominant = new List<int>();
         for (int i = 0; i < copies.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -110,18 +114,20 @@ public static class SmartContentGroups
             double bestSimilarity = -1;
             for (int k = 0; k < consensus.Count; k++)
             {
-                double similarity = Similarity(copies[i], consensus[k]);
+                double similarity = evidence.Similarity(copies[i], consensus[k], dominant[k]);
                 if (similarity > bestSimilarity) { bestSimilarity = similarity; best = k; }
             }
             if (best >= 0 && bestSimilarity >= NewClusterSimilarity)
             {
                 members[best].Add(i);
                 consensus[best] = Consensus(copies, members[best]);
+                dominant[best] = Dominant(copies, members[best]);
             }
             else
             {
                 members.Add(new List<int> { i });
                 consensus.Add(((byte[])copies[i].Text.Clone(), (bool[])copies[i].Received.Clone()));
+                dominant.Add(copies[i].Instance.Subpage);
             }
         }
 
@@ -134,7 +140,7 @@ public static class SmartContentGroups
                 double bestSimilarity = double.NegativeInfinity;
                 for (int k = 0; k < consensus.Count; k++)
                 {
-                    double similarity = Similarity(copies[i], consensus[k]);
+                    double similarity = evidence.Similarity(copies[i], consensus[k], dominant[k]);
                     if (similarity > bestSimilarity) { bestSimilarity = similarity; best = k; }
                 }
                 if (!assigned.TryGetValue(best, out var list)) assigned[best] = list = new List<int>();
@@ -142,6 +148,7 @@ public static class SmartContentGroups
             }
             members = assigned.Values.ToList();
             consensus = members.Select(cluster => Consensus(copies, cluster)).ToList();
+            dominant = members.Select(cluster => Dominant(copies, cluster)).ToList();
         }
 
         bool merged = true;
@@ -152,11 +159,13 @@ public static class SmartContentGroups
             {
                 for (int b = a + 1; b < members.Count; b++)
                 {
-                    if (Similarity(consensus[a], consensus[b]) < MergeSimilarity) continue;
+                    if (evidence.Similarity(consensus[a], dominant[a], consensus[b], dominant[b]) < MergeSimilarity) continue;
                     members[a].AddRange(members[b]);
                     members.RemoveAt(b);
                     consensus.RemoveAt(b);
+                    dominant.RemoveAt(b);
                     consensus[a] = Consensus(copies, members[a]);
+                    dominant[a] = Dominant(copies, members[a]);
                     merged = true;
                     break;
                 }
@@ -233,29 +242,83 @@ public static class SmartContentGroups
         return (text, rows);
     }
 
-    private static double Similarity(Copy copy, (byte[] text, bool[] rows) other) =>
-        Similarity(copy.Text, copy.Received, other.text, other.rows);
+    /// <summary>Most voted subcode of a cluster.</summary>
+    private static int Dominant(List<Copy> copies, List<int> members) => members
+        .GroupBy(i => copies[i].Instance.Subpage)
+        .OrderByDescending(votes => votes.Count())
+        .ThenBy(votes => votes.Key)
+        .First().Key;
 
-    private static double Similarity((byte[] text, bool[] rows) a, (byte[] text, bool[] rows) b) =>
-        Similarity(a.text, a.rows, b.text, b.rows);
+    /// <summary>
+    /// How receptions of one page are compared. Normally every position counts the
+    /// same. Two different subcodes that are both solid (each read in at least
+    /// <see cref="MinimumCopies"/> receptions and <see cref="SolidShare"/> of the
+    /// page) are a strong sign of two real subpages: between them only the positions
+    /// that vary across the page count, so a frame or title shared by every subpage
+    /// (1/5 ... 5/5 differing in a few rows of text) no longer makes them look alike.
+    /// Misread subcodes are rare and never solid, so they still join their subpage by
+    /// content.
+    /// </summary>
+    private sealed class Evidence
+    {
+        private readonly double[] _weights = new double[Rows * Columns];
+        private readonly HashSet<int> _solid;
+
+        public Evidence(List<Copy> copies)
+        {
+            int needed = Math.Max(MinimumCopies, (int)Math.Ceiling(copies.Count * SolidShare));
+            _solid = copies.GroupBy(copy => copy.Instance.Subpage)
+                .Where(votes => votes.Count() >= needed)
+                .Select(votes => votes.Key)
+                .ToHashSet();
+            if (_solid.Count < 2) return;
+            // One minus the share of the most common value over all receptions of the page.
+            var counts = new int[128];
+            for (int row = 0; row < Rows; row++)
+            {
+                var present = copies.Where(copy => copy.Received[row]).ToList();
+                if (present.Count < 2) continue;
+                for (int column = 0; column < Columns; column++)
+                {
+                    Array.Clear(counts);
+                    foreach (var copy in present) counts[copy.Text[row * Columns + column]]++;
+                    _weights[row * Columns + column] = 1 - (double)counts.Max() / present.Count;
+                }
+            }
+        }
+
+        private double[]? WeightsFor(int a, int b) =>
+            a != b && _solid.Contains(a) && _solid.Contains(b) ? _weights : null;
+
+        public double Similarity(Copy copy, (byte[] text, bool[] rows) cluster, int clusterSubcode) =>
+            SmartContentGroups.Similarity(copy.Text, copy.Received, cluster.text, cluster.rows,
+                WeightsFor(copy.Instance.Subpage, clusterSubcode));
+
+        public double Similarity((byte[] text, bool[] rows) a, int aSubcode, (byte[] text, bool[] rows) b, int bSubcode) =>
+            SmartContentGroups.Similarity(a.text, a.rows, b.text, b.rows, WeightsFor(aSubcode, bSubcode));
+    }
 
     /// <summary>Share of equal characters over the positions where either side has
-    /// text, on the rows both received.</summary>
-    private static double Similarity(byte[] a, bool[] aRows, byte[] b, bool[] bRows)
+    /// text, on the rows both received; with <paramref name="weights"/>, each position
+    /// counts by its weight, and with nothing to tell them apart the two are alike.</summary>
+    private static double Similarity(byte[] a, bool[] aRows, byte[] b, bool[] bRows, double[]? weights)
     {
-        int used = 0, equal = 0;
+        double used = 0, equal = 0;
         for (int row = 0; row < Rows; row++)
         {
             if (!aRows[row] || !bRows[row]) continue;
             for (int column = 0; column < Columns; column++)
             {
-                byte x = a[row * Columns + column], y = b[row * Columns + column];
+                int position = row * Columns + column;
+                byte x = a[position], y = b[position];
                 if (x == 0x20 && y == 0x20) continue;
-                used++;
-                if (x == y) equal++;
+                double weight = weights?[position] ?? 1;
+                used += weight;
+                if (x == y) equal += weight;
             }
         }
-        return used == 0 ? 0 : (double)equal / used;
+        if (weights is null) return used == 0 ? 0 : equal / used;
+        return used < MinimumWeight ? 1 : equal / used;
     }
 
     private static bool ValidSubcode(int value) => value is > 0 and <= 0x3F7F && (value & ~0x3F7F) == 0;
