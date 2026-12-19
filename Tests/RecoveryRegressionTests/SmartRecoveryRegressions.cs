@@ -284,5 +284,32 @@ internal static class SmartRecoveryRegressions
             rarePages.Count == 2
             && rareTexts.SequenceEqual(new[] { "Borsa di Milano in rialzo", "Cambi delle valute estere" }),
             string.Join(" | ", rarePages.Select(instance => $"{instance.Subpage:X4} {Text(instance.Page.RawRows[1]).TrimEnd()}")));
+
+        // Page 153: a rotating page whose three subpages, each received under its own
+        // subcode four times, share a large frame and differ only in two rows. The
+        // shared frame must not make them one subpage.
+        int rotating = DecimalPage(53);
+        string[] frame = Enumerable.Range(0, 12).Select(row => $"CORNICE GRAFICA COMUNE RIGA {row:D2} ######").ToArray();
+        string[][] bodies =
+        {
+            new[] { "FILM: DREAM ON", "Commedia americana" },
+            new[] { "FILM: FANTOZZI", "Con Paolo Villaggio" },
+            new[] { "FILM: LA TATA", "Serie con Fran Drescher" },
+        };
+        var rotatingPackets = new List<byte[]>();
+        for (int round = 0; round < 4; round++)
+            for (int subpage = 0; subpage < bodies.Length; subpage++)
+                AddPage(rotatingPackets, rotating, subpage + 1, "SERVIZIO", frame.Concat(bodies[subpage]).ToArray());
+        var rotatingPages = Assemble(RecoverySquasher.Build(rotatingPackets, new RecoverySquashOptions
+        {
+            MinimumBodyRows = 0,
+            RequireServiceHeader = false,
+            GroupByContent = true,
+        })).Where(instance => instance.PageNumber == rotating).OrderBy(instance => instance.Subpage).ToList();
+        Verify("content grouping keeps subpages that share a frame under their own subcodes",
+            rotatingPages.Count == 3
+            && rotatingPages.Select(instance => (instance.Subpage, Text(instance.Page.RawRows[13]).TrimEnd()))
+                .SequenceEqual(new[] { (1, "FILM: DREAM ON"), (2, "FILM: FANTOZZI"), (3, "FILM: LA TATA") }),
+            string.Join(" | ", rotatingPages.Select(instance => $"{instance.Subpage:X4} {Text(instance.Page.RawRows[13]).TrimEnd()}")));
     }
 }

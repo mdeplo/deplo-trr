@@ -43,6 +43,14 @@ holding their subcode, as grouping by address would do, so a single unreadable
 reception does not become a subpage of its own. Every recovered subpage then gets
 a unique subcode. This option replaces "Separate rotating contents".
 
+Subpages of a rotating page often share most of the screen (a graphic frame, a
+title, a date) and differ only in a few rows of text. When two receptions carry
+different subcodes that are both solid — each read in at least three receptions
+and in a tenth of the page's receptions — they are compared only on the positions
+that vary across the page, so the shared frame no longer makes 1/5 and 2/5 look
+like one subpage. Misread subcodes are rare and never solid, so their receptions
+still join their subpage by content.
+
 ## More than one service on a tape
 
 The service header filter keeps only pages whose header looks like the
