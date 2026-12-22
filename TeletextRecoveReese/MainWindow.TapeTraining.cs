@@ -47,7 +47,7 @@ public partial class MainWindow
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("Raw VBI captures") { Patterns = new[] { "*.vbi", "*.tbc" } },
+                new FilePickerFileType("Raw VBI captures") { Patterns = new[] { "*.vbi", "*.tbc", "*.flac" } },
                 FilePickerFileTypes.All,
             },
         });
@@ -57,7 +57,7 @@ public partial class MainWindow
             await ShowMessageAsync("Train tape patterns", "Training requires a local file.");
             return;
         }
-        string capturePath = files[0].Path.LocalPath;
+        if (await PrepareVbiInputAsync(files[0].Path.LocalPath) is not { } capturePath) return;
 
         var selection = await ShowVbiPresetSelectionAsync();
         if (selection is null) return;

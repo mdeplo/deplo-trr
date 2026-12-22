@@ -5624,7 +5624,7 @@ public partial class MainWindow : Window
             if (kind == CaptureFileKind.Unknown)
             {
                 await ShowMessageAsync("Could not identify dropped file",
-                    "No T42 packet stream was detected. Raw VBI captures should use a .vbi or .tbc extension.");
+                    "No T42 packet stream was detected. Raw VBI captures should use a .vbi or .tbc extension, RF captures .flac.");
                 return;
             }
             if (kind == CaptureFileKind.RawVbi)
@@ -9078,7 +9078,7 @@ public partial class MainWindow : Window
             AllowMultiple = false,
             FileTypeFilter = new[]
             {
-                new FilePickerFileType("Raw VBI captures") { Patterns = new[] { "*.vbi", "*.tbc" } },
+                new FilePickerFileType("Raw VBI captures") { Patterns = new[] { "*.vbi", "*.tbc", "*.flac" } },
                 FilePickerFileTypes.All,
             },
         });
@@ -9095,6 +9095,7 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (await PrepareVbiInputAsync(file.Path.LocalPath) is not { } inputPath) return;
         var selection = await ShowVbiPresetSelectionAsync();
         if (selection is null) return;
         CaptureCardPreset preset = selection.Value.Preset;
@@ -9106,7 +9107,6 @@ public partial class MainWindow : Window
         _sessionState.LastCaptureCardPresetName = preset.Name;
         SaveSessionState();
 
-        string inputPath = file.Path.LocalPath;
         if (selection.Value.AdvancedMode)
         {
             await StartLiveVbiCaptureAsync(

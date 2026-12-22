@@ -181,6 +181,8 @@ The editor uses one or two synchronized panes:
   [WORD_CORRECTION.md](WORD_CORRECTION.md).
 - Deconvolution can read every line again with an MLSE decoder ported from
   Teletext Rescue: see [MLSE.md](MLSE.md).
+- RF captures of PAL VHS tapes (.flac from a cx card) can be opened directly,
+  decoding only their VBI lines: see [RF_CAPTURES.md](RF_CAPTURES.md).
 - The interface is also available in Italian (Preferences → Language): see
   [LOCALIZATION.md](LOCALIZATION.md).
   

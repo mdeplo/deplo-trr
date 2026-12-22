@@ -38,6 +38,7 @@ internal static class CaptureDetectionRegressions
         await Check("content takes priority over misleading extension", Header().Concat(Header()).ToArray(), "capture.vbi", CaptureFileKind.FullBroadcast);
         await Check("raw VBI uses its supported extension", Enumerable.Repeat((byte)0x80, 20000).ToArray(), "capture.VBI", CaptureFileKind.RawVbi);
         await Check("TBC captures use the VBI path", new byte[10000], "capture.tbc", CaptureFileKind.RawVbi);
+        await Check("RF captures use the VBI path", new byte[10000], "capture.flac", CaptureFileKind.RawVbi);
         await Check("random binary data is not guessed as T42", Enumerable.Range(0, 5000).Select(i => (byte)(i * 17)).ToArray(), "data.bin", CaptureFileKind.Unknown);
         await Check("an empty T42 file is not accepted as a page", [], "empty.t42", CaptureFileKind.Unknown);
         await Check("an empty VBI file does not start deconvolution", [], "empty.vbi", CaptureFileKind.Unknown);
