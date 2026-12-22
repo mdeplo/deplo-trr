@@ -29,6 +29,10 @@ capture itself:
    (Preferences → Use tape-trained patterns, on by default), in normal and
    advanced mode; the completion message says so.
 
+Training always uses the [MLSE decoder](MLSE.md), even when it is off for the
+deconvolution: rows are recovered better, and so the patterns learn from a
+better text. See "Training and the MLSE decoder" below.
+
 Only the patterns of displayable characters are trained; characters that do
 not occur in the capture keep their bundled patterns. Level 1.5 mode, soft
 candidates and the tape format setting work as before on top of them.
@@ -92,6 +96,22 @@ Rai 1) only 5,631 of 49,961 rows could teach; without it 46,275 do, and the
 characters right went from 93.7% to 95.1%. The same applies to the squash
 itself: on a mixed recording, uncheck "Require service-name header match" or
 the pages of the less frequent channel are lost.
+
+## Training and the MLSE decoder
+
+The whole of c5_2 (56,000 packets), squashed and compared with the pages
+Teletext Rescue built from the same tape:
+
+| patterns | deconvolution | agreement | `1:95` for `1995` |
+|---|---|---|---|
+| bundled | MLSE | 97.99% | 2 |
+| trained with MLSE | patterns only | 97.99% | 0 |
+| trained with MLSE | MLSE | 97.99% | 0 |
+| trained without MLSE | patterns only | 97.40% | 76 |
+| trained without MLSE | MLSE | 97.99% | 1 |
+
+Files trained before this change may have been trained without it: train the
+capture again, or keep the MLSE decoder on when deconvolving.
 
 ## The recovered text matters
 
