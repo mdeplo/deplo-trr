@@ -107,7 +107,7 @@ public partial class MainWindow
                     },
                     new TextBlock
                     {
-                        Text = "The recovered text of this capture is used as truth: every reception that resembles it teaches the deconvolution how this tape distorts each character. By default deplo-trr recovers it itself at every pass, with the smart squash and word correction, so each pass learns from a better text.",
+                        Text = "The recovered text of this capture is used as truth: every reception that resembles it teaches the deconvolution how this tape distorts each character. By default deplo-trr recovers it itself at every pass, with the smart squash and word correction, so each pass learns from a better text. Training always uses the MLSE decoder; its check box only applies to the deconvolution.",
                         TextWrapping = TextWrapping.Wrap,
                         Foreground = Brushes.LightGray,
                     },
@@ -194,8 +194,7 @@ public partial class MainWindow
                 ExtraRoll: _sessionState.VbiExtraRoll ?? 0,
                 TapeFormat: _sessionState.VbiTapeFormat ?? VbiTapeFormat.Vhs,
                 EqualizeLineLevels: _sessionState.VbiEqualizeLineLevels ?? false,
-                Level15: _sessionState.Level15Mode == true,
-                Mlse: _sessionState.VbiMlse ?? false);
+                Level15: _sessionState.Level15Mode == true); // the trainer always adds the MLSE decoder
 
             running = true;
             cancellation = new CancellationTokenSource();

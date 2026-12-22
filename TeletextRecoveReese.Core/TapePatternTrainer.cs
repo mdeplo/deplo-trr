@@ -249,6 +249,13 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             _compared == 0 ? 0 : (double)_agreeing / _compared));
     }
 
+    /// <summary>Settings of a training pass: the current table, and always the MLSE
+    /// decoder, whatever the user chose for the deconvolution. Rows are recovered and
+    /// recognised better with it: on the whole of c5_2, patterns trained without it left
+    /// "1:95" for "1995" 76 times in the squash, with it none.</summary>
+    public static VbiCaptureOptions PassOptions(VbiCaptureOptions options, byte[] table) =>
+        options with { ParityTable = table, Mlse = true };
+
     /// <summary>Train in <paramref name="passes"/> passes, each a full
     /// deconvolution of the capture with the table of the previous pass.
     /// <paramref name="openInput"/> opens the VBI capture again for every pass.
@@ -271,7 +278,7 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             var reporter = progress is null ? null : new Progress<VbiDeconvolutionProgress>(value => progress(current, value));
             await using (Stream input = openInput())
                 await VbiDeconvolutionEngine.DeconvolveAsync(
-                    input, Stream.Null, options with { ParityTable = table }, reporter, null, cancellationToken,
+                    input, Stream.Null, PassOptions(options, table), reporter, null, cancellationToken,
                     packetObserver: trainer).ConfigureAwait(false);
             var (trained, result) = trainer.Build(pass);
             results.Add(result);
@@ -334,7 +341,7 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             var reporter = progress is null ? null : new Progress<VbiDeconvolutionProgress>(value => progress(current, value));
             await using (Stream input = openInput())
                 await VbiDeconvolutionEngine.DeconvolveAsync(
-                    input, Stream.Null, options with { ParityTable = table }, reporter, null, cancellationToken,
+                    input, Stream.Null, PassOptions(options, table), reporter, null, cancellationToken,
                     packetObserver: recorder).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             var labels = await Task.Run(() => RecoverySquasher.Build(
