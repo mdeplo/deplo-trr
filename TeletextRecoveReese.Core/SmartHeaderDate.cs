@@ -40,6 +40,8 @@ public static class SmartHeaderDate
                 if (day is null && name != readMonth || name is null && day != readDay) continue;
                 Write(start, readDay, day);
                 Write(month, readMonth, name);
+                foreach (int separator in new[] { number - 1, month - 1 })
+                    if ((header[separator] & 0x7F) == '@') Write(separator, "@", " ");
                 return changes;
             }
         }
@@ -57,8 +59,9 @@ public static class SmartHeaderDate
     private static string Read(byte[] header, int offset, int length) =>
         new(header.Skip(offset).Take(length).Select(value => (char)(value & 0x7F)).ToArray());
 
-    /// <summary>A space or a control code, which displays as one.</summary>
-    private static bool Blank(byte[] header, int offset) => (header[offset] & 0x7F) <= 0x20;
+    /// <summary>A space, a control code (which displays as one) or the '@' that
+    /// tapes read for a space.</summary>
+    private static bool Blank(byte[] header, int offset) => (header[offset] & 0x7F) is <= 0x20 or '@';
 
     /// <summary>Two characters with at least one digit: the number may itself be misread.</summary>
     private static bool IsDayNumber(byte[] header, int offset) =>
