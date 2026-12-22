@@ -12,7 +12,7 @@ recovered text still read `S_TT_TJT_LI` and `paoinb` for `SOTTOTITOLI` and
 **File → Open VBI capture → Train tape patterns** trains the patterns on the
 capture itself:
 
-1. deconvolve and squash the capture as usual;
+1. only to train on a text of your own, deconvolve and squash the capture first;
 2. choose the capture, its preset and the recovered text. By default
    deplo-trr recovers it itself at every pass: it deconvolves the capture with
    the current patterns, squashes it (smart vote, content grouping, word
@@ -24,7 +24,8 @@ capture itself:
    it; every pattern moves towards the mean of what it collected. Each pass is
    a full deconvolution; a last one measures the result;
 4. the patterns are saved next to the capture as `X.patterns`
-   (`X.tbc` → `X.patterns`). Deconvolving `X.tbc` again uses them
+   (`X.tbc` → `X.patterns`), and the deconvolution of the capture is offered
+   right away, with the preset and settings just chosen. Deconvolving `X.tbc` again uses them
    (Preferences → Use tape-trained patterns, on by default), in normal and
    advanced mode; the completion message says so.
 

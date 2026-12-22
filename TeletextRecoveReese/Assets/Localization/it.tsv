@@ -207,7 +207,11 @@ Deconvolution and squash never produce double width or double size, and pages sh
 Deconvolution was aborted before any Teletext packets were recovered.	La deconvoluzione è stata interrotta prima che fosse recuperato qualsiasi pacchetto Teletext.
 Deconvolution was aborted, but {0} Teletext packets were recovered. Open or save the partial capture?	La deconvoluzione è stata interrotta, ma sono stati recuperati {0} pacchetti Teletext. Aprire o salvare la cattura parziale?
 Deconvolve	Deconvolvi
-Deconvolve the capture again to use them.	Deconvolvi di nuovo la cattura per usarli.
+Deconvolve the capture now with the trained patterns and the same settings?	Deconvolvere ora la cattura con i modelli addestrati e le stesse impostazioni?
+To use them, turn on "Use tape-trained patterns" in the preferences and deconvolve the capture again.	Per usarli, attiva "Usa i modelli addestrati sul nastro" nelle preferenze e deconvolvi di nuovo la cattura.
+Saved {0} next to the capture.	Salvato {0} accanto alla cattura.
+Before pass {0}: {1} of characters read as recovered ({2} rows, {3} patterns)	Prima del passaggio {0}: {1} dei caratteri letti come nel testo recuperato ({2} righe, {3} modelli)
+Trained patterns: {0} of characters read as recovered ({1} rows, {2} patterns)	Modelli addestrati: {0} dei caratteri letti come nel testo recuperato ({1} righe, {2} modelli)
 Deconvolving file — {0}%	Deconvoluzione del file — {0}%
 Deconvolving file…	Deconvoluzione del file…
 Deconvolving VBI capture	Deconvoluzione della cattura VBI
@@ -677,7 +681,6 @@ Save squashed T42 capture	Salva cattura T42 squash
 Save teletext video	Salva video teletext
 Save VBI again…	Salva di nuovo VBI…
 Save VBI file…	Salva file VBI…
-Saved {0} next to the capture.\n\n{1}	Salvato {0} accanto alla cattura.\n\n{1}
 Save…	Salva…
 Screenshot export failed	Esportazione dello screenshot non riuscita
 Search every page with Find all	Cerca in ogni pagina con Trova tutto
@@ -890,7 +893,6 @@ Yes	Sì
 {0} matching page transmission(s).	{0} trasmissioni di pagina corrispondenti.
 {0} minutes	{0} minuti
 {0} of 	{0} di 
-{0} of characters read as recovered 	{0} di caratteri letti come recuperati 
 {0} packet slots.	{0} slot di pacchetto.
 {0} service packets, in stream order. 	{0} pacchetti di servizio, in ordine di flusso. 
 {0} target page	{0} pagina di destinazione
