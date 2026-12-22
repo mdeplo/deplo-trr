@@ -67,6 +67,9 @@ public sealed class SmartWordCorrector
     // (AUDI(EL, SETT"MBRE) or the end of the word ("impaginazionj(pppz", the word
     // then mosaic garbage): the whole token is tried first, then its parts.
     private static readonly Regex InnerPart = new(@"[^()""]+", RegexOptions.Compiled);
+    // "ori" (golds) is a word, so the dictionary keeps it; before a time it is "ore".
+    private static readonly Regex MisreadHours = new("^(?:[Oo]r[ij]|OR[IJ])$", RegexOptions.Compiled);
+    private static readonly Regex Time = new(@"^(?:[01]?\d|2[0-4])[.:][0-5]\d(?!\d)", RegexOptions.Compiled);
     private const double AgreementBonus = 1.5;
     private const int LearnedConfusion = 20;
 
@@ -370,6 +373,11 @@ public sealed class SmartWordCorrector
                 ? items[itemIndex - 1].Word
                 : null;
             if (previous is not null && SmartLanguage.Agreement(previous) is null) previous = null;
+            if (MisreadHours.IsMatch(word) && BeforeTime(itemIndex))
+            {
+                Replace(word, positions, split, word[..2] + (char.IsUpper(word[1]) ? 'E' : 'e'), "time");
+                continue;
+            }
             if (Correct(word, positions, split, previous) || word.IndexOfAny(['(', ')', '"']) < 0) continue;
             foreach (Match part in InnerPart.Matches(word))
             {
@@ -380,6 +388,15 @@ public sealed class SmartWordCorrector
             }
         }
         return changed;
+
+        bool BeforeTime(int index)
+        {
+            if (index + 1 >= items.Count) return false;
+            var (row, column) = items[index].Positions[^1];
+            var next = items[index + 1];
+            return ReferenceEquals(next.Positions[0].Row, row) && next.Positions[0].Column - column <= 3
+                && Time.IsMatch(next.Word);
+        }
 
         bool Correct(string word, List<(SmartWordRow Row, int Column)> positions, bool split, string? previous)
         {
@@ -450,6 +467,11 @@ public sealed class SmartWordCorrector
                     }
                 }
             }
+            return Replace(word, positions, split, replacement, reason);
+        }
+
+        bool Replace(string word, List<(SmartWordRow Row, int Column)> positions, bool split, string? replacement, string? reason)
+        {
             if (replacement is null || replacement == word || replacement.Length != word.Length
                 || replacement.Any(c => Code(c) < 0)) return false;
             for (int i = 0; i < positions.Count; i++)

@@ -194,6 +194,9 @@ public static partial class RecoverySquasher
                     smart.Headers.Rewrite(recovered, versions, magazine, page);
                 if (options.Level15 && row <= 24)
                     ApplyLevel15(recovered, candidates, row, smart.Confusions);
+                if (smart.WordRows is not null && row == 0)
+                    foreach (var (column, before, after) in SmartHeaderDate.Correct(recovered, smart.Model))
+                        options.Report?.WordChanges.Add(new SmartWordChange(subpageId, 0, column, before, after, "date"));
                 if (smart.WordRows is not null && row is >= 1 and <= 24)
                     smart.WordRows.Add(SmartWordRow.FromReceptions(recovered, candidates, subpageId, row));
                 output.Add(recovered);
