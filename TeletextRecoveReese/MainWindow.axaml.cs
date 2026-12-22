@@ -9098,7 +9098,11 @@ public partial class MainWindow : Window
         if (await PrepareVbiInputAsync(file.Path.LocalPath) is not { } inputPath) return;
         var selection = await ShowVbiPresetSelectionAsync();
         if (selection is null) return;
-        CaptureCardPreset preset = selection.Value.Preset;
+        await DeconvolveVbiCaptureAsync(inputPath, selection.Value.Preset, selection.Value.AdvancedMode);
+    }
+
+    private async Task DeconvolveVbiCaptureAsync(string inputPath, CaptureCardPreset preset, bool advancedMode)
+    {
         int extraRoll = _sessionState.VbiExtraRoll ?? 0;
         VbiTapeFormat tapeFormat = _sessionState.VbiTapeFormat ?? VbiTapeFormat.Vhs;
         bool equalizeLineLevels = _sessionState.VbiEqualizeLineLevels ?? false;
@@ -9107,7 +9111,7 @@ public partial class MainWindow : Window
         _sessionState.LastCaptureCardPresetName = preset.Name;
         SaveSessionState();
 
-        if (selection.Value.AdvancedMode)
+        if (advancedMode)
         {
             await StartLiveVbiCaptureAsync(
                 new LiveCaptureInterface(Path.GetFileName(inputPath), inputPath, "File"),

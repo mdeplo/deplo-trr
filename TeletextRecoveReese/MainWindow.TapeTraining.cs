@@ -140,6 +140,8 @@ public partial class MainWindow
 
         CancellationTokenSource? cancellation = null;
         bool running = false;
+        string? savedPatterns = null;
+        string[] report = [];
         cancelButton.Click += (_, _) =>
         {
             if (running) cancellation?.Cancel();
@@ -225,15 +227,13 @@ public partial class MainWindow
                         OpenCapture, options, labels, passCount, Report, cancellation.Token));
                 string patternsPath = TapePatternTrainer.PathFor(capturePath);
                 await File.WriteAllBytesAsync(patternsPath, table);
-                running = false;
-                dialog.Close();
-                var report = string.Join("\n", results.Select(result =>
+                report = results.Select(result =>
                     $"{(result.Pass <= passCount ? $"Before pass {result.Pass}" : "Trained patterns")}: "
                     + $"{result.AgreementBefore:P1} of characters read as recovered "
-                    + $"({result.LabelledRows:N0} rows, {result.PatternsUpdated:N0} patterns)"));
-                await ShowMessageAsync("Train tape patterns",
-                    $"Saved {Path.GetFileName(patternsPath)} next to the capture.\n\n{report}\n\n"
-                    + "Deconvolve the capture again to use them.");
+                    + $"({result.LabelledRows:N0} rows, {result.PatternsUpdated:N0} patterns)").ToArray();
+                savedPatterns = patternsPath;
+                running = false;
+                dialog.Close();
             }
             catch (OperationCanceledException)
             {
@@ -250,6 +250,63 @@ public partial class MainWindow
             }
         };
         await dialog.ShowDialog(this);
+
+        // Training usually comes right before a deconvolution: go on with the same settings.
+        if (savedPatterns is not null && await OfferDeconvolutionAfterTrainingAsync(savedPatterns, report))
+            await DeconvolveVbiCaptureAsync(capturePath, preset, selection.Value.AdvancedMode);
+    }
+
+    /// <summary>Shows the result of a training and asks whether to deconvolve the capture
+    /// with it. With the use of trained patterns turned off it only says so.</summary>
+    private async Task<bool> OfferDeconvolutionAfterTrainingAsync(string patternsPath, string[] report)
+    {
+        bool usable = _sessionState.UseTapePatterns != false, deconvolve = false;
+        var deconvolveButton = new Button { Content = "Deconvolve", MinWidth = 105, IsDefault = true, IsVisible = usable };
+        var closeButton = new Button { Content = usable ? "Not now" : "Close", MinWidth = 90, IsCancel = true };
+        var text = new StackPanel { Spacing = 4 };
+        foreach (string line in report)
+            text.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap, Foreground = Brushes.LightGray });
+        var dialog = new Window
+        {
+            Title = "Train tape patterns",
+            Width = 560,
+            SizeToContent = SizeToContent.Height,
+            CanResize = false,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Content = new StackPanel
+            {
+                Margin = new Thickness(22),
+                Spacing = 14,
+                Children =
+                {
+                    new TextBlock
+                    {
+                        Text = $"Saved {Path.GetFileName(patternsPath)} next to the capture.",
+                        FontWeight = FontWeight.SemiBold,
+                        TextWrapping = TextWrapping.Wrap,
+                    },
+                    text,
+                    new TextBlock
+                    {
+                        Text = usable
+                            ? "Deconvolve the capture now with the trained patterns and the same settings?"
+                            : "To use them, turn on \"Use tape-trained patterns\" in the preferences and deconvolve the capture again.",
+                        TextWrapping = TextWrapping.Wrap,
+                    },
+                    new StackPanel
+                    {
+                        Orientation = Orientation.Horizontal,
+                        HorizontalAlignment = HorizontalAlignment.Right,
+                        Spacing = 8,
+                        Children = { closeButton, deconvolveButton },
+                    },
+                },
+            },
+        };
+        closeButton.Click += (_, _) => dialog.Close();
+        deconvolveButton.Click += (_, _) => { deconvolve = true; dialog.Close(); };
+        await dialog.ShowDialog(this);
+        return deconvolve;
     }
 
     private void OnNativeTrainTapePatternsClicked(object? sender, EventArgs e) =>
