@@ -49,6 +49,7 @@ internal static class WordCorrectionRegressions
         Case("100 RETE4    VIN 1: AGO 10:20:30", "100 RETE4    VEN 1: AGO 10:20:30");
         Case("100 RETE4    Mir 12 Lug 10:20:30", "100 RETE4    Mir 12 Lug 10:20:30");
         Case("100 RETE4    Mir 12 Lug 10:20:30", "100 RETE4    Mer 12 Lug 10:20:30", ConfusedModel());
+        Case("199 ITALIA1  Vin@18@Ago 21:15:30", "199 ITALIA1  Ven 18 Ago 21:15:30");
         Case("100 RETE4    DDD NN MMM 10:20:30", "100 RETE4    DDD NN MMM 10:20:30");
         Case("100 RETE4    xyz 12 Lxx 10:20:30", "100 RETE4    xyz 12 Lxx 10:20:30");
 
