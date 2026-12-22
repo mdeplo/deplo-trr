@@ -12,6 +12,65 @@ internal static class WordCorrectionRegressions
         LearnedConfusionsAllowTwoSubstitutionsInShortWords();
         ArticleDecidesTheFinalVowel();
         TokensWithAParenthesisAreTriedWholeThenInParts();
+        OriBeforeATimeIsOre();
+        HeaderDayAndMonthAreRepaired();
+    }
+
+    private static void OriBeforeATimeIsOre()
+    {
+        var rows = Rows("Domenica 2 luglio ori 20.30", "ORI 9:15 e orj 24.00", "ori 3 argenti 5", "gli ori di Napoli", "ori 20.75");
+        new SmartWordCorrector(SmartLanguage.Italian, new SmartConfusionModel()).Process(rows);
+        string[] text = rows.Select(row => Text(row.Packet)).ToArray();
+        Verify("\"ori\" before a time becomes \"ore\"",
+            text[0] == "Domenica 2 luglio ore 20.30" && text[1] == "ORE 9:15 e ore 24.00", text[0] + "|" + text[1]);
+        Verify("\"ori\" elsewhere is left alone",
+            text[2] == "ori 3 argenti 5" && text[3] == "gli ori di Napoli" && text[4] == "ori 20.75",
+            string.Join("|", text.Skip(2)));
+    }
+
+    private static string HeaderDate(string display, SmartConfusionModel? model = null)
+    {
+        byte[] header = Header(0x00);
+        for (int i = 0; i < 32; i++) header[10 + i] = Odd(i < display.Length ? display[i] : ' ');
+        SmartHeaderDate.Correct(header, model);
+        return Text(header)[8..];
+    }
+
+    private static void HeaderDayAndMonthAreRepaired()
+    {
+        void Case(string read, string expected, SmartConfusionModel? model = null)
+        {
+            string actual = HeaderDate(read, model);
+            Verify($"header date: \"{read}\" -> \"{expected}\"", actual == expected, actual);
+        }
+        Case("199\u0007ITALIA1  Vin 18 Ako\u000321:15:30", "199\u0007ITALIA1  Ven 18 Ago\u000321:15:30");
+        Case("454 TELEVIDEO Sa 23 /tt 10:20:30", "454 TELEVIDEO Sa 23 Ott 10:20:30");
+        Case("100\u0007RETE4    Sab 01 Luo\u000310:20:30", "100\u0007RETE4    Sab 01 Lug\u000310:20:30");
+        Case("100 RETE4    VIN 1: AGO 10:20:30", "100 RETE4    VEN 1: AGO 10:20:30");
+        Case("100 RETE4    Mir 12 Lug 10:20:30", "100 RETE4    Mir 12 Lug 10:20:30");
+        Case("100 RETE4    Mir 12 Lug 10:20:30", "100 RETE4    Mer 12 Lug 10:20:30", ConfusedModel());
+        Case("100 RETE4    DDD NN MMM 10:20:30", "100 RETE4    DDD NN MMM 10:20:30");
+        Case("100 RETE4    xyz 12 Lxx 10:20:30", "100 RETE4    xyz 12 Lxx 10:20:30");
+
+        // Through the squash: only with the word correction on.
+        var packets = new List<byte[]>();
+        for (int copy = 0; copy < 3; copy++)
+        {
+            byte[] header = Header(0x00);
+            string display = "100 ITALIA1  Vin 18 Ago 10:20:30";
+            for (int i = 0; i < 32; i++) header[10 + i] = Odd(display[i]);
+            packets.Add(header);
+            packets.Add(Row(1, "prove di trasmissione"));
+        }
+        string Squash(bool words, RecoverySquashReport report) => Text(RecoverySquasher.Build(packets, new RecoverySquashOptions
+        {
+            MinimumBodyRows = 0, RequireServiceHeader = false, CorrectWords = words, Report = report,
+        })[0]);
+        var log = new RecoverySquashReport();
+        Verify("the squash repairs the header date with the word correction",
+            Squash(true, log).Contains("Ven 18 Ago") && log.WordChanges.Any(change => change is { Row: 0, Before: "Vin", After: "Ven" }));
+        Verify("without the word correction the header date stays as read",
+            Squash(false, new RecoverySquashReport()).Contains("Vin 18 Ago"));
     }
 
     /// <summary>A capture that keeps reading 'e' as 'i' and as 'j', as the c5_2

@@ -21,6 +21,12 @@ Also:
 - manual corrections collected from real captures (`Assets/Words/overrides_it.tsv`);
 - real-word errors no dictionary can see (`delli` → `delle`), when the capture
   shows a systematic `e`→`i` confusion.
+- `ori` or `orj` before a time (`ori 20.30`) is `ore`; elsewhere `ori` is a word
+  and stays;
+- the day and month of the page header (`Vin 18 Ako` → `Ven 18 Ago`,
+  `Sa 23 /tt` → `Sa 23 Ott`): only where the header reads day, number, month,
+  and only one wrong character per name. When two names are equally close
+  (`Mir`: `Mar` or `Mer`) the confusions of the capture decide, or it stays.
 
 The report lists every change (`RecoverySquashReport.WordChanges`).
 
