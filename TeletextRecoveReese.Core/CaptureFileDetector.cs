@@ -32,7 +32,7 @@ public static class CaptureFileDetector
             // Require both consistent packet alignment and a valid page header.
             bool t42 = first.Packets > 0 && first.Headers > 0 && first.Valid * 100L >= first.Packets * 70L;
             if (!t42)
-                return extension is ".vbi" or ".tbc" ? CaptureFileKind.RawVbi : CaptureFileKind.Unknown;
+                return extension is ".vbi" or ".tbc" or ".flac" ? CaptureFileKind.RawVbi : CaptureFileKind.Unknown;
             if (first.Repeated) return CaptureFileKind.FullBroadcast;
 
             // A broadcast normally repeats an address early, so stop immediately

@@ -499,7 +499,7 @@ No page is open	Nessuna pagina aperta
 No recoverable pages were found in the broadcast.	Nessuna pagina recuperabile trovata nella trasmissione.
 No related video interface was found.	Nessuna interfaccia video correlata trovata.
 No squashed page has X/26 enhancement packets.	Nessuna pagina squash ha pacchetti di estensioni X/26.
-No T42 packet stream was detected. Raw VBI captures should use a .vbi or .tbc extension.	Nessun flusso di pacchetti T42 rilevato. Le catture VBI grezze devono usare l'estensione .vbi o .tbc.
+No T42 packet stream was detected. Raw VBI captures should use a .vbi or .tbc extension, RF captures .flac.	Nessun flusso di pacchetti T42 rilevato. Le catture VBI grezze devono usare l'estensione .vbi o .tbc, quelle RF .flac.
 No teletext descriptor metadata was present; the service was identified from valid DVB teletext data units.	Nessun metadato del descrittore teletext presente; il servizio è stato identificato dalle unità dati teletext DVB valide.
 No Teletext packets for {0} 	Nessun pacchetto Teletext per {0} 
 No Teletext packets were recovered. Check the capture-card preset and input format.	Nessun pacchetto Teletext recuperato. Controlla il preset della scheda di acquisizione e il formato di ingresso.
@@ -927,3 +927,10 @@ Help	Aiuto
 Page {0} · subpage {1}	Pagina {0} · sottopagina {1}
 MLSE decoder (Teletext Rescue)	Decoder MLSE (Teletext Rescue)
 Reads every Teletext line again with an MLSE decoder ported from Teletext Rescue and keeps its packet where it is confident. Slower; better on worn tapes.	Rilegge ogni riga Teletext con un decoder MLSE portato da Teletext Rescue e ne tiene il pacchetto dove è sicuro. Più lento; migliore sui nastri usurati.
+Reading RF capture	Lettura della cattura RF
+Reading the VBI lines…	Lettura delle righe VBI…
+Reading the VBI lines — {0}%	Lettura delle righe VBI — {0}%
+Could not read the RF capture	Impossibile leggere la cattura RF
+No video fields were found.	Nessun semiquadro video trovato.
+No PAL VHS video was found in this FLAC file. It must be the RF signal of the tape, captured at 28.6, 35.8, 40 or 20 MHz.	In questo file FLAC non è stato trovato video PAL VHS. Deve essere il segnale RF del nastro, catturato a 28,6, 35,8, 40 o 20 MHz.
+Only mono FLAC captures are supported.	Sono supportate solo catture FLAC mono.

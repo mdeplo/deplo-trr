@@ -320,6 +320,7 @@ TapeTrainingRegressions.Run();
 WordCorrectionRegressions.Run();
 ServiceHeaderRegressions.Run();
 MlseRegressions.Run();
+await RfCaptureRegressions.RunAsync();
 
 var cancelled = new CancellationToken(true);
 try

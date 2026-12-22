@@ -80,3 +80,12 @@ Teletext Rescue by AssunaYuuki (`cpp/src/legacy/src/mlse.cpp` and
 `decode_vbi.cpp`), <https://github.com/AssunaYuuki/teletext_rescue>,
 Copyright (c) 2026 AssunaYuuki, distributed under the GNU General Public
 License, version 3.
+
+## vhs-decode
+
+The RF filters, the FM demodulation and the alignment of the lines on their sync
+pulses (`TeletextRecoveReese.Core/VhsRfDemodulator.cs` and
+`VhsRfVbiExtractor.cs`) are ported from vhs-decode by oyvindln and
+contributors, based on ld-decode by Chad Page and contributors,
+<https://github.com/oyvindln/vhs-decode>, distributed under the GNU General
+Public License, version 3.
