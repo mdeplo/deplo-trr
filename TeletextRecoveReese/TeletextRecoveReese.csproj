@@ -8,7 +8,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <RootNamespace>TeletextRecoveReese</RootNamespace>
     <AssemblyName>TeletextRecoveReese</AssemblyName>
-    <Version>0.9.5-beta</Version>
+    <Version>0.9.6-beta</Version>
     <Product>deplo-trr</Product>
     <AssemblyTitle>deplo-trr</AssemblyTitle>
     <ApplicationIcon>Assets/Icons/deplo-trr/deplo-trr.ico</ApplicationIcon>

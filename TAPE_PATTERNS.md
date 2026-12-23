@@ -29,7 +29,7 @@ capture itself:
    (Preferences → Use tape-trained patterns, on by default), in normal and
    advanced mode; the completion message says so.
 
-Training always uses the [MLSE decoder](MLSE.md), even when it is off for the
+Training always uses the [MLSE decoders](MLSE.md), even when it is off for the
 deconvolution: rows are recovered better, and so the patterns learn from a
 better text. See "Training and the MLSE decoder" below.
 
@@ -118,7 +118,7 @@ capture again, or keep the MLSE decoder on when deconvolving.
 After the training passes the capture is read once more to measure the final
 patterns. That is exactly the deconvolution offered at the end, so its packets
 (and soft candidates) are kept and opened at once instead of reading the capture
-again. This needs the same settings: the MLSE decoder on, tape-trained patterns
+again. This needs the same settings: the MLSE decoders on, tape-trained patterns
 in use and no advanced mode; otherwise the capture is deconvolved as usual.
 
 ## The recovered text matters
