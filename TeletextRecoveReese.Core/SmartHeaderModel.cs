@@ -18,6 +18,23 @@ public sealed class RecordingSegment
     public int ClockReadings { get; init; }
     /// <summary>The rebuilt header text of the segment, clock at its start.</summary>
     public string HeaderText { get; init; } = string.Empty;
+    /// <summary>The service name in the header, without page number, date and
+    /// clock; empty when no name could be read.</summary>
+    public string ServiceName { get; init; } = string.Empty;
+    /// <summary>The date as the service writes it ("Sab 01 Lug"), or empty.</summary>
+    public string ServiceDate { get; init; } = string.Empty;
+    /// <summary>Decimal pages whose header shows this service.</summary>
+    public int Pages { get; init; }
+    internal SmartHeaderModel.ServiceLabel Label { get; init; } = SmartHeaderModel.ServiceLabel.None;
+
+    /// <summary>This piece continued by <paramref name="last"/>.</summary>
+    internal RecordingSegment Join(RecordingSegment last, int first, int end, int pages) => new()
+    {
+        FirstPacket = first, EndPacket = end, Start = Start, End = last.End, JumpSeconds = JumpSeconds,
+        Headers = ReferenceEquals(last, this) ? Headers : Headers + last.Headers,
+        ClockReadings = ReferenceEquals(last, this) ? ClockReadings : ClockReadings + last.ClockReadings,
+        HeaderText = HeaderText, ServiceName = ServiceName, ServiceDate = ServiceDate, Pages = pages, Label = Label,
+    };
 }
 
 /// <summary>What the smart options found, for display or export.</summary>
@@ -40,7 +57,7 @@ public sealed class RecoverySquashReport
 /// the broadcaster writes one, comes from the Hamming page address; the clock of
 /// each recovered page is computed for its last complete reception.
 /// </summary>
-public sealed class SmartHeaderModel
+public sealed partial class SmartHeaderModel
 {
     private const int Width = 32;
 
@@ -98,6 +115,7 @@ public sealed class SmartHeaderModel
         public byte[] Template = new byte[Width];
         public bool[] Fixed = new bool[Width];
         public int? PageColumn;
+        public ServiceLabel Label = ServiceLabel.None;
     }
 
     private readonly int[] _numbers;
@@ -133,6 +151,7 @@ public sealed class SmartHeaderModel
             _segments[0].Start = _numbers.Min();
             _segments[^1].End = _numbers.Max() + 1;
         }
+        SplitByServiceName();
 
         for (int k = 0; k < _segments.Count; k++)
         {
@@ -311,6 +330,10 @@ public sealed class SmartHeaderModel
                 Headers = segment.Headers,
                 ClockReadings = segment.Count,
                 HeaderText = text,
+                ServiceName = segment.Label.Name,
+                ServiceDate = segment.Label.Date,
+                Pages = PagesOf(segment.Label, segment.Start, segment.End).Count,
+                Label = segment.Label,
             });
         }
         return result;

@@ -190,7 +190,7 @@ The editor uses one or two synchronized panes:
   [WORD_CORRECTION.md](WORD_CORRECTION.md).
 - Deconvolution can check the patterns with two MLSE decoders, the one of
   Teletext Rescue and the adaptive one of 0.9.6: see [MLSE.md](MLSE.md).
-- Planned: separating the broadcasters of a tape, see
+- Recordings of several broadcasters can be squashed one by one: see
   [SERVICE_SEPARATION.md](SERVICE_SEPARATION.md).
 - RF captures of PAL VHS tapes (.flac from a cx card) can be opened directly,
   decoding only their VBI lines: see [RF_CAPTURES.md](RF_CAPTURES.md).
