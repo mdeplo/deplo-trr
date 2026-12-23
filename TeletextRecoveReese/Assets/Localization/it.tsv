@@ -385,6 +385,8 @@ G3 smooth-mosaic character (Level 1.5) · 0x{0}	Carattere a mosaico morbido G3 (
 G3 smooth-mosaic character (Level 2.5) · 0x{0}	Carattere a mosaico morbido G3 (Level 2.5) · 0x{0}
 German	Tedesco
 Green	Verde
+Keep the changing parts of a page apart (advertisements, breaking news)	Tieni separate le parti variabili della pagina (pubblicità, ultim'ora)
+Parts that change between receptions of the same page are recovered from one version only, the one received most, instead of being mixed. The rest of the page still uses every reception.	Le parti che cambiano fra le ricezioni della stessa pagina sono ricostruite da una sola versione, quella ricevuta più volte, invece di essere mescolate. Il resto della pagina usa comunque tutte le ricezioni.
 Group receptions by content instead of subcode	Raggruppa le ricezioni per contenuto anziché per sottocodice
 HD (1080 px high)	HD (altezza 1080 px)
 Headers waiting…	Intestazioni in attesa…

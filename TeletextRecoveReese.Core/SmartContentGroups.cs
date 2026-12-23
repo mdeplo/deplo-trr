@@ -32,6 +32,7 @@ public static class SmartContentGroups
     private const int MinimumCopies = 3;
     private const double MinimumWeight = 1e-9;
     private const double SolidShare = 0.1;
+    private const double SolidRatio = 0.4;
 
     private sealed class Copy
     {
@@ -266,8 +267,12 @@ public static class SmartContentGroups
 
         public Evidence(List<Copy> copies)
         {
-            int needed = Math.Max(MinimumCopies, (int)Math.Ceiling(copies.Count * SolidShare));
-            _solid = copies.GroupBy(copy => copy.Instance.Subpage)
+            // A page with many subpages has no subcode with a tenth of its receptions:
+            // there a subcode is solid when it was read nearly as often as the others.
+            var subcodes = copies.GroupBy(copy => copy.Instance.Subpage).ToList();
+            int needed = Math.Max(MinimumCopies, (int)Math.Ceiling(Math.Min(
+                copies.Count * SolidShare, subcodes.Select(votes => votes.Count()).DefaultIfEmpty(0).Max() * SolidRatio)));
+            _solid = subcodes
                 .Where(votes => votes.Count() >= needed)
                 .Select(votes => votes.Key)
                 .ToHashSet();

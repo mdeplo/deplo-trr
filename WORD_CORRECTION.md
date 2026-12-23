@@ -50,6 +50,12 @@ On c5, c5_2 and tmc this corrected 60, 88 and 34 more words (`ptovj` →
 are doubtful (`Cecili` → `Cecile`). Words still ambiguous without an article
 (`Variazionj`, `annj`) are left as read.
 
+An unknown word read clearly (at least 90% of three or more receptions on every
+letter) in four or more places of the recording is a word of that service, not a
+misreading: it is changed only along a confusion the capture keeps making. On
+i1_2 this keeps 317 words that a frequent dictionary word used to replace: VTN
+(was VPN), Bipop (Bipod), TORIC (TOPIC), `->ROMA` (`-AROMA`), EDITEL (EDITED).
+
 ## Results
 
 - On the 16.37 capture, agreement of the deplo-trr smart squash with the

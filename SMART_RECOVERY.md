@@ -46,10 +46,35 @@ a unique subcode. This option replaces "Separate rotating contents".
 Subpages of a rotating page often share most of the screen (a graphic frame, a
 title, a date) and differ only in a few rows of text. When two receptions carry
 different subcodes that are both solid — each read in at least three receptions
-and in a tenth of the page's receptions — they are compared only on the positions
+and in a tenth of the page's receptions, or 0.4 times those of the most received
+subcode when that is less, so a rotation of fourteen tables counts too — they are
+compared only on the positions
 that vary across the page, so the shared frame no longer makes 1/5 and 2/5 look
 like one subpage. Misread subcodes are rare and never solid, so their receptions
 still join their subpage by content.
+
+## Parts of a page that change
+
+Pages such as the index of Mediavideo keep their frame for hours while a few
+rows change: a breaking news line, an advertisement, a box beside the index.
+Voting every column over all receptions mixes those texts into one that was
+never broadcast. With "Keep the changing parts of a page apart" the receptions
+of each row are clustered into versions (at least three receptions each, apart
+by more than the reading noise of that row); rows whose versions change together,
+such as a headline and the line under it, form a block. Each block is recovered
+from its most received version only. Columns that do not change, and all other
+rows, still use every reception, so nothing is lost on them.
+
+Rows of the squash that resemble no single reception, before and after:
+
+| tape | before | subpages kept apart | and one version for each block |
+| --- | --- | --- | --- |
+| i1_2 (Italia 1, 2000, long and good) | 347 | 168 | 5 |
+| tmc | 3 | 3 | 1 |
+| r1, r4, r4_2, i1, c5, c5_2 | unchanged | | |
+
+On i1_2 the finer comparison of subpages also recovers 1,666 subpages instead of
+1,547. Receptions too damaged to form versions (r1) are voted as before.
 
 ## More than one service on a tape
 

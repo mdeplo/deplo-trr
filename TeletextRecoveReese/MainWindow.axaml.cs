@@ -13141,6 +13141,13 @@ public partial class MainWindow : Window
         };
         ToolTip.SetTip(groupByContent,
             "Subcodes are often misread on bad tapes: separates mixed subpages, merges split ones and assigns unique subcodes. Replaces rotating page detection.");
+        var separateChangingParts = new CheckBox
+        {
+            Content = "Keep the changing parts of a page apart (advertisements, breaking news)",
+            IsChecked = true,
+        };
+        ToolTip.SetTip(separateChangingParts,
+            "Parts that change between receptions of the same page are recovered from one version only, the one received most, instead of being mixed. The rest of the page still uses every reception.");
         var correctWords = new CheckBox
         {
             Content = "Correct words with an Italian dictionary",
@@ -13255,6 +13262,7 @@ public partial class MainWindow : Window
                         correctWords,
                         rebuildHeaders,
                         groupByContent,
+                        separateChangingParts,
                         new StackPanel
                         {
                             Orientation = Orientation.Horizontal,
@@ -13297,6 +13305,7 @@ public partial class MainWindow : Window
                 UseLearnedConfusions = learnConfusions.IsChecked == true,
                 RebuildHeaders = rebuildHeaders.IsChecked == true,
                 GroupByContent = groupByContent.IsChecked == true,
+                SeparateChangingParts = separateChangingParts.IsChecked == true,
                 Report = new RecoverySquashReport(),
             };
             dialog.Close();

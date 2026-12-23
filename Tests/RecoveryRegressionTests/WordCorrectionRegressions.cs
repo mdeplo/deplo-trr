@@ -14,6 +14,27 @@ internal static class WordCorrectionRegressions
         TokensWithAParenthesisAreTriedWholeThenInParts();
         OriBeforeATimeIsOre();
         HeaderDayAndMonthAreRepaired();
+        WordsReadClearlyAcrossTheTapeStay();
+    }
+
+    private static void WordsReadClearlyAcrossTheTapeStay()
+    {
+        // A name the dictionary lacks, one letter away from a frequent word.
+        static List<SmartWordRow> Repeated(string text, int places, int receptions) =>
+            Enumerable.Range(1, places).Select(row =>
+            {
+                byte[] packet = Row(row, text);
+                return SmartWordRow.FromReceptions(packet, Enumerable.Repeat((byte[])packet.Clone(), receptions).ToList(), 0, row);
+            }).ToList();
+        string Correct(List<SmartWordRow> rows, SmartConfusionModel model)
+        {
+            new SmartWordCorrector(SmartLanguage.Italian, model).Process(rows);
+            return Text(rows[0].Packet);
+        }
+        Verify("an unknown word read clearly in several places is left alone",
+            Correct(Repeated("Agenzie VTN", 6, 5), new SmartConfusionModel()) == "Agenzie VTN");
+        string misread = Correct(Repeated("notizii", 6, 5), ConfusedModel());
+        Verify("a confusion the tape keeps making is still corrected everywhere", misread == "notizie", misread);
     }
 
     private static void OriBeforeATimeIsOre()

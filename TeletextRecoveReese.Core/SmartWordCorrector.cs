@@ -72,6 +72,9 @@ public sealed class SmartWordCorrector
     private static readonly Regex Time = new(@"^(?:[01]?\d|2[0-4])[.:][0-5]\d(?!\d)", RegexOptions.Compiled);
     private const double AgreementBonus = 1.5;
     private const int LearnedConfusion = 20;
+    // A word read clearly in this many places is a word of the service (VTN).
+    private const int TapeWordPlaces = 4;
+    private const double SolidShare = 0.9, SolidWeight = 3.0;
 
     private readonly SmartLanguage _language;
     private readonly SmartConfusionModel _model;
@@ -346,6 +349,18 @@ public sealed class SmartWordCorrector
         static bool Ambiguous(List<(SmartWordRow Row, int Column)> positions) =>
             positions.Any(position => position.Row.Share(position.Column) < 0.999);
 
+        // Names and initials the dictionary lacks: read clearly, by several
+        // receptions, in several places. The dictionary may still change them
+        // along a confusion of this capture, which repeats just as steadily.
+        var tapeWords = items
+            .Where(item => IsWordish(item.Word) && !_language.Known(item.Word) && item.Positions.All(position =>
+                position.Row.Share(position.Column) >= SolidShare
+                && position.Row.Votes[position.Column].Values.Sum() >= SolidWeight))
+            .GroupBy(item => item.Word, StringComparer.Ordinal)
+            .Where(group => group.Select(item => (item.Positions[0].Row.Subpage, item.Positions[0].Row.Row)).Distinct().Count() >= TapeWordPlaces)
+            .Select(group => group.Key)
+            .ToHashSet(StringComparer.Ordinal);
+
         // Round 1: learn the confusion model from unambiguous single fixes.
         var unknown = items.Where(item => IsWordish(item.Word) && !_language.Known(item.Word))
             .GroupBy(item => item.Word)
@@ -433,7 +448,7 @@ public sealed class SmartWordCorrector
                         decision = Decide(word, Candidates(word, positions, 3), previous);
                     else if (!cache.TryGetValue(key, out decision))
                         cache[key] = decision = Decide(word, Candidates(word, positions, 3), previous);
-                    if (decision is { } d)
+                    if (decision is { } d && (!tapeWords.Contains(word) || OnlyLearnedConfusions(word, d.Word)))
                     {
                         replacement = d.Word;
                         reason = $"{(ambiguous ? "vote+" : "")}dict {d.Margin:F1}";

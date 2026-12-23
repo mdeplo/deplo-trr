@@ -19,6 +19,9 @@ public sealed class RecoverySquashOptions
     /// <summary>Rebuild page headers: service name and date voted per recording
     /// segment, clock of the last complete reception (see <see cref="SmartHeaderModel"/>).</summary>
     public bool RebuildHeaders { get; init; }
+    /// <summary>Recover the parts of a page that change between receptions from one
+    /// version only (see <see cref="SmartRowVersions"/>).</summary>
+    public bool SeparateChangingParts { get; init; }
     /// <summary>Group receptions by content instead of subcode and give every
     /// recovered subpage a unique subcode (see <see cref="SmartContentGroups"/>).
     /// Replaces <see cref="SeparateContentVariants"/> when enabled.</summary>
@@ -165,6 +168,7 @@ public static partial class RecoverySquasher
     {
         int page = versions.Count > 0 ? versions[0].PageNumber : 0;
         int subpageId = smart.NextSubpage++;
+        var changing = options.SeparateChangingParts ? SmartRowVersions.Find(versions) : null;
         for (int row = 0; row < 26; row++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -181,9 +185,20 @@ public static partial class RecoverySquasher
                 continue;
             if (candidates.Count > 0)
             {
-                byte[] recovered = smart.Confusions is not null
-                    ? BuildSmartConsensusRow(candidates, row, smart.Confusions, cancellationToken)
-                    : BuildConsensusRow(candidates, row, cancellationToken);
+                byte[] Consensus(IReadOnlyList<byte[]> copies) => smart.Confusions is not null
+                    ? BuildSmartConsensusRow(copies, row, smart.Confusions, cancellationToken)
+                    : BuildConsensusRow(copies, row, cancellationToken);
+                byte[] recovered = Consensus(candidates);
+                if (changing?[row] is { } choice)
+                {
+                    // Where the versions differ, only the copies of the chosen one count.
+                    received = versions.Where((instance, index) => choice.Versions.Contains(index)).ToList();
+                    candidates = received.Select(instance => instance.Page.RawRows[row]!).ToList();
+                    byte[] version = Consensus(candidates);
+                    for (int column = 0; column < 40; column++)
+                        if (choice.Changing[column]) recovered[2 + column] = version[2 + column];
+                    smart.ChangingRows++;
+                }
                 if (smart.Confusions is not null && options.SoftCandidates is { } soft && row is >= 1 and <= 24)
                     ApplySoftCandidates(recovered, candidates,
                         received.Select(instance => instance.Page.RawRowPacketIndices[row]).ToList(),
