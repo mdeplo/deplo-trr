@@ -60,6 +60,18 @@ public static partial class RecoverySquasher
         CancellationToken cancellationToken = default)
     {
         options ??= new RecoverySquashOptions();
+        PageStore store = ReadVersions(broadcastPackets, null, reportProgress, cancellationToken);
+        return Recover(broadcastPackets, store, options, null, reportProgress, cancellationToken);
+    }
+
+    /// <summary>Every reception of every page. At the packets in
+    /// <paramref name="cuts"/> the recording jumps: pages in progress end there.</summary>
+    private static PageStore ReadVersions(
+        IReadOnlyList<byte[]> broadcastPackets,
+        IReadOnlySet<int>? cuts,
+        Action<string, int, int>? reportProgress,
+        CancellationToken cancellationToken)
+    {
         var store = new PageStore();
         // Recovery votes on raw packets only; decoding a display grid for every
         // reception of a long capture would need ~64 KB each (16 GB for 270k).
@@ -69,6 +81,7 @@ public static partial class RecoverySquasher
         {
             cancellationToken.ThrowIfCancellationRequested();
             byte[] packet = broadcastPackets[index];
+            if (cuts?.Contains(index) == true) assembler.FinalizeAll();
             if (!TeletextPacket.IsPadding(packet))
                 assembler.Feed(packet, index);
             if ((index & 0x3FF) == 0 || index == broadcastPackets.Count - 1)
@@ -79,7 +92,17 @@ public static partial class RecoverySquasher
         assembler.FinalizeAll();
         cancellationToken.ThrowIfCancellationRequested();
         reportProgress?.Invoke("Finalizing captured pages", 1, 1);
+        return store;
+    }
 
+    private static IReadOnlyList<byte[]> Recover(
+        IReadOnlyList<byte[]> broadcastPackets,
+        PageStore store,
+        RecoverySquashOptions options,
+        SharedTape? tape,
+        Action<string, int, int>? reportProgress,
+        CancellationToken cancellationToken)
+    {
         var knownAddresses = store.GetKnownAddresses().ToList();
         var headerProfile = BuildServiceHeaderProfiles(
             store,
@@ -87,7 +110,7 @@ public static partial class RecoverySquasher
             options,
             reportProgress,
             cancellationToken);
-        var smart = PrepareSmart(broadcastPackets, store, knownAddresses, options, reportProgress, cancellationToken);
+        var smart = PrepareSmart(broadcastPackets, store, knownAddresses, options, tape, reportProgress, cancellationToken);
         if (smart.Groups is not null)
             return BuildFromContentGroups(broadcastPackets, store, smart, options, headerProfile, reportProgress, cancellationToken);
 

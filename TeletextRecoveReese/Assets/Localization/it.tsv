@@ -942,3 +942,14 @@ Could not read the RF capture	Impossibile leggere la cattura RF
 No video fields were found.	Nessun semiquadro video trovato.
 No PAL VHS video was found in this FLAC file. It must be the RF signal of the tape, captured at 28.6, 35.8, 40 or 20 MHz.	In questo file FLAC non è stato trovato video PAL VHS. Deve essere il segnale RF del nastro, catturato a 28,6, 35,8, 40 o 20 MHz.
 Only mono FLAC captures are supported.	Sono supportate solo catture FLAC mono.
+Services in the recording	Emittenti nella registrazione
+One squash for each service	Uno squash per ogni emittente
+One squash with the chosen services	Un solo squash con le emittenti scelte
+The first opens in the squash pane; every one is saved beside the capture.	Il primo si apre nel riquadro dello squash; tutti vengono salvati accanto alla cattura.
+Pages with the same number on two services become different subpages.	Le pagine con lo stesso numero su due emittenti diventano sottopagine diverse.
+Unrecognised	Non riconosciuta
+{0} pages	{0} pagine
+Choose the folder for the squash of each service	Scegli la cartella per lo squash di ogni emittente
+The squashes were not saved. Only the first service is open in the squash pane.	Gli squash non sono stati salvati. Solo la prima emittente è aperta nel riquadro dello squash.
+Saved squashes: {0}	Squash salvati: {0}
+Service {0}:	Emittente {0}:

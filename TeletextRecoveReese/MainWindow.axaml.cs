@@ -13165,7 +13165,7 @@ public partial class MainWindow : Window
 
     // ---- Menu handlers -------------------------------------------------------------
 
-    private async Task<RecoverySquashOptions?> ShowRecoverySquashOptionsAsync()
+    private async Task<RecoverySquashOptions?> ShowRecoverySquashOptionsAsync(ServiceChoice? services = null)
     {
         var minimumRows = new NumericUpDown
         {
@@ -13357,6 +13357,8 @@ public partial class MainWindow : Window
             },
         };
 
+        if (services is not null)
+            ((StackPanel)((ScrollViewer)dialog.Content!).Content!).Children.Insert(0, services.Panel);
         limitSubpages.IsCheckedChanged += (_, _) =>
             maximumSubpage.IsEnabled = limitSubpages.IsChecked == true;
         requireServiceHeader.IsCheckedChanged += (_, _) =>
@@ -13365,6 +13367,7 @@ public partial class MainWindow : Window
         groupByContent.IsCheckedChanged += (_, _) =>
             separateContentVariants.IsEnabled = groupByContent.IsChecked != true;
         RecoverySquashOptions? result = null;
+        services?.EnableWithChoice(createButton);
         createButton.Click += (_, _) =>
         {
             result = new RecoverySquashOptions
@@ -13401,7 +13404,18 @@ public partial class MainWindow : Window
     {
         if (!_broadcastFileOpen || _broadcastPackets.Count == 0 || _squashPaneEstablished) return;
 
-        RecoverySquashOptions? options = await ShowRecoverySquashOptionsAsync();
+        int rangeStart = Math.Clamp(
+            _broadcastRangeStartPacket, 0, _broadcastPackets.Count);
+        int rangeEndExclusive = Math.Clamp(
+            _broadcastRangeEndPacketExclusive ?? _broadcastPackets.Count,
+            rangeStart,
+            _broadcastPackets.Count);
+        List<byte[]> recoveryPackets = _broadcastPackets
+            .Skip(rangeStart)
+            .Take(rangeEndExclusive - rangeStart)
+            .ToList();
+        ServiceChoice? services = await FindServicesAsync(recoveryPackets);
+        RecoverySquashOptions? options = await ShowRecoverySquashOptionsAsync(services);
         if (options is null) return;
 
         var progressBar = new ProgressBar
@@ -13459,22 +13473,13 @@ public partial class MainWindow : Window
         await Task.Yield();
         try
         {
-            int rangeStart = Math.Clamp(
-                _broadcastRangeStartPacket, 0, _broadcastPackets.Count);
-            int rangeEndExclusive = Math.Clamp(
-                _broadcastRangeEndPacketExclusive ?? _broadcastPackets.Count,
-                rangeStart,
-                _broadcastPackets.Count);
-            List<byte[]> recoveryPackets = _broadcastPackets
-                .Skip(rangeStart)
-                .Take(rangeEndExclusive - rangeStart)
-                .ToList();
             options.SoftCandidatesOffset = rangeStart;
-            var packets = await Task.Run(() => RecoverySquasher.Build(
-                recoveryPackets,
-                options,
-                (phase, completed, total) => progress.Report((phase, completed, total)),
-                cancellation.Token));
+            void Report(string phase, int completed, int total) => progress.Report((phase, completed, total));
+            // One squash, or one for each service (fork, see SERVICE_SEPARATION.md).
+            IReadOnlyList<IReadOnlyList<byte[]>> squashes = services is null
+                ? [await Task.Run(() => RecoverySquasher.Build(recoveryPackets, options, Report, cancellation.Token))]
+                : await services.SquashAsync(recoveryPackets, options, Report, cancellation.Token);
+            var packets = squashes.FirstOrDefault(squash => squash.Count > 0) ?? [];
             operationFinished = true;
             dialog.Close();
 
@@ -13495,6 +13500,7 @@ public partial class MainWindow : Window
             SetSquashDirty(true);
             UpdateWorkspacePaneVisibility();
             FitWindowToContent();
+            if (services is not null && squashes.Count > 1) await SaveServiceSquashesAsync(squashes);
             if (options.Report is { } report && report.Segments.Count > 1)
                 await ShowMessageAsync("Recording segments", FormatRecoveryReport(report));
         }

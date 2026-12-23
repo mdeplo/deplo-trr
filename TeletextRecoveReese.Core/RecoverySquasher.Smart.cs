@@ -25,6 +25,7 @@ public static partial class RecoverySquasher
         PageStore store,
         IReadOnlyList<(int magazine, int page, int subpage)> knownAddresses,
         RecoverySquashOptions options,
+        SharedTape? tape,
         Action<string, int, int>? reportProgress,
         CancellationToken cancellationToken)
     {
@@ -36,7 +37,9 @@ public static partial class RecoverySquasher
         if (options.GroupByContent)
         {
             reportProgress?.Invoke("Grouping receptions by content", 0, 1);
-            smart.Groups = SmartContentGroups.Build(store, knownAddresses, cancellationToken);
+            smart.Groups = tape is not null && tape.Groups.TryGetValue(store, out var grouped)
+                ? grouped
+                : SmartContentGroups.Build(store, knownAddresses, cancellationToken);
             reportProgress?.Invoke("Grouping receptions by content", 1, 1);
             options.Report?.Messages.Add(
                 $"Content grouping: {knownAddresses.Count} addresses -> {smart.Groups.Count} subpages.");
@@ -45,11 +48,9 @@ public static partial class RecoverySquasher
         if (options.UseLearnedConfusions || options.RebuildHeaders || options.CorrectWords)
         {
             reportProgress?.Invoke("Learning tape errors", 0, 1);
-            var model = new SmartConfusionModel();
-            IEnumerable<IReadOnlyList<PageInstance>> groups = smart.Groups is not null
-                ? smart.Groups.Select(group => (IReadOnlyList<PageInstance>)group.Versions)
-                : knownAddresses.Select(address => store.GetInstances(address.magazine, address.page, address.subpage));
-            model.LearnFromCopies(groups, cancellationToken);
+            var model = tape?.Model ?? new SmartConfusionModel();
+            if (tape is null)
+                LearnErrors(model, store, knownAddresses, smart.Groups, cancellationToken);
             reportProgress?.Invoke("Learning tape errors", 1, 1);
             options.Report?.Messages.Add($"Confusion model: learned from {model.LearnedReadings:F0} disagreeing readings.");
             smart.Model = model;
@@ -59,11 +60,15 @@ public static partial class RecoverySquasher
             if (options.RebuildHeaders)
             {
                 reportProgress?.Invoke("Rebuilding headers", 0, 1);
-                var headers = SmartHeaderModel.Build(broadcastPackets, cancellationToken);
-                headers.CorrectTemplates(model);
+                var headers = tape?.Headers;
+                if (headers is null)
+                {
+                    headers = SmartHeaderModel.Build(broadcastPackets, cancellationToken);
+                    headers.CorrectTemplates(model);
+                }
                 smart.Headers = headers;
                 reportProgress?.Invoke("Rebuilding headers", 1, 1);
-                if (options.Report is { } report)
+                if (options.Report is { } report && tape is null)
                 {
                     report.Messages.Add($"Header clock: {headers.ClockDescription}.");
                     report.Segments.AddRange(headers.Segments());
@@ -72,6 +77,17 @@ public static partial class RecoverySquasher
         }
         return smart;
     }
+
+    private static void LearnErrors(
+        SmartConfusionModel model,
+        PageStore store,
+        IReadOnlyList<(int magazine, int page, int subpage)> knownAddresses,
+        List<SmartPageGroup>? groups,
+        CancellationToken cancellationToken) =>
+        model.LearnFromCopies(groups is not null
+            ? groups.Select(group => (IReadOnlyList<PageInstance>)group.Versions)
+            : knownAddresses.Select(address => store.GetInstances(address.magazine, address.page, address.subpage)),
+            cancellationToken);
 
     /// <summary>Recovery over content groups (<see cref="RecoverySquashOptions.GroupByContent"/>):
     /// the same filters and the same per-subpage recovery as the address-based path,
