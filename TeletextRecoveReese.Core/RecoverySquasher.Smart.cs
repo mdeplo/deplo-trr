@@ -17,6 +17,7 @@ public static partial class RecoverySquasher
         /// <summary>Recovered rows for the word correction.</summary>
         public List<SmartWordRow>? WordRows;
         public int NextSubpage;
+        public int ChangingRows;
     }
 
     private static SmartState PrepareSmart(
@@ -123,6 +124,8 @@ public static partial class RecoverySquasher
         Action<string, int, int>? reportProgress,
         CancellationToken cancellationToken)
     {
+        if (options.SeparateChangingParts)
+            options.Report?.Messages.Add($"Changing parts: {smart.ChangingRows} rows recovered from one version.");
         if (smart.WordRows is not { Count: > 0 } rows || smart.Model is null) return;
         reportProgress?.Invoke("Correcting words", 0, 1);
         var corrector = new SmartWordCorrector(SmartLanguage.Italian, smart.Model);

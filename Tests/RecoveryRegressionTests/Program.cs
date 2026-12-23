@@ -318,6 +318,7 @@ Level15Regressions.Run();
 SoftCandidatesRegressions.Run();
 TapeTrainingRegressions.Run();
 WordCorrectionRegressions.Run();
+ChangingPartsRegressions.Run();
 ServiceHeaderRegressions.Run();
 MlseRegressions.Run();
 await RfCaptureRegressions.RunAsync();
