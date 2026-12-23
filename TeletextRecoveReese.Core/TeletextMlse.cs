@@ -3,6 +3,9 @@
 // (L bits before, R after, plus a constant) fitted to every line from its clock
 // run-in and framing code, three reads per bit (0.3, 0.5, 0.7), Viterbi over
 // 2^(L+R+1) states, the model fitted again on the whole packet.
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+
 namespace TeletextRecoveReese.Core;
 
 public sealed class MlseModel
@@ -104,9 +107,9 @@ public sealed class TeletextMlse
         return y[i] * (1 - f) + y[i + 1] * f;
     }
 
-    void Sample(float[] y, double off, double[] Y)
+    void Sample(float[] y, double off, double[] Y, int bits)
     {
-        for (int i = 0; i < NT; i++)
+        for (int i = 0; i < bits; i++)
             for (int p = 0; p < NP; p++) Y[i * NP + p] = Interp(off + (i + PH[p]) * M.Spb, y);
     }
 
@@ -136,20 +139,46 @@ public sealed class TeletextMlse
         return true;
     }
 
-    // least squares on rows [a, b); returns the mean squared residual
-    double Fit(double[] Y, double[] pm, int nbits, int a, int b, double[]? prior, double lam, out double[] C)
+    /// <summary>Buffers of one thread: a decoder is shared by all the workers.</summary>
+    sealed class Work(int nt, int ns, int k1, int l, int r)
     {
-        var A = new double[K1 * K1]; var B = new double[K1 * NP]; Span<double> x = stackalloc double[K1];
+        public readonly int NT = nt, NS = ns, K1 = k1, L = l;
+        public readonly double[] Y = new double[nt * NP];
+        // Bits as +1/-1 with L zeros before and R after: row i of the design is
+        // the slice from i, followed by the constant.
+        public readonly double[] Padded = new double[l + nt + r];
+        public readonly double[] X = new double[k1], A = new double[k1 * k1], BT = new double[NP * k1];
+        public readonly double[] Sum = new double[ns], Next = new double[ns];
+        public readonly float[] Pred = new float[NP * ns], Bm = new float[ns];
+        public float[] Met = new float[ns], Nm = new float[ns];
+        public readonly byte[] Back = new byte[nt * ns / 8 + 1];
+        public readonly byte[] Path = new byte[nt + r];
+    }
+
+    [ThreadStatic] static Work? _work;
+
+    Work Buffers()
+    {
+        if (_work is { } w && w.NT == NT && w.NS == NS && w.K1 == K1 && w.L == M.L) return w;
+        return _work = new Work(NT, NS, K1, M.L, M.R);
+    }
+
+    // least squares on rows [a, b); returns the mean squared residual when asked.
+    // Sums are taken in the order of the original, so the results are the same.
+    double Fit(Work w, double[] Y, double[] pm, int nbits, int a, int b, double[]? prior, double lam, bool residual, out double[] C)
+    {
+        double[] A = w.A, BT = w.BT, x = w.X, padded = w.Padded;
+        Array.Clear(A); Array.Clear(BT); Array.Clear(padded);
+        Array.Copy(pm, 0, padded, M.L, nbits);
+        x[NTAP] = 1.0;
         for (int q = a; q < b; q++)
         {
-            DesignRow(pm, nbits, q, M.L, M.R, x);
-            for (int i = 0; i < K1; i++)
-            {
-                if (x[i] == 0) continue;
-                for (int j = 0; j < K1; j++) A[i * K1 + j] += x[i] * x[j];
-                for (int p = 0; p < NP; p++) B[i * NP + p] += x[i] * Y[q * NP + p];
-            }
+            Array.Copy(padded, q, x, 0, NTAP);
+            for (int i = 0; i < K1; i++) AddScaled(A.AsSpan(i * K1, K1), x, x[i]);
+            for (int p = 0; p < NP; p++) AddScaled(BT.AsSpan(p * K1, K1), x, Y[q * NP + p]);
         }
+        var B = new double[K1 * NP];
+        for (int i = 0; i < K1; i++) for (int p = 0; p < NP; p++) B[i * NP + p] = BT[p * K1 + i];
         if (prior is { Length: > 0 } && lam > 0)
         {
             for (int i = 0; i < K1; i++) A[i * K1 + i] += lam;
@@ -164,10 +193,11 @@ public sealed class TeletextMlse
         if (!Solve(A, B, K1, NP)) Array.Fill(B, 0.0);
         C = new double[NP * K1];
         for (int i = 0; i < K1; i++) for (int p = 0; p < NP; p++) C[p * K1 + i] = B[i * NP + p];
+        if (!residual) return 0;
         double r = 0; int n = 0;
         for (int q = a; q < b; q++)
         {
-            DesignRow(pm, nbits, q, M.L, M.R, x);
+            Array.Copy(padded, q, x, 0, NTAP);
             for (int p = 0; p < NP; p++)
             {
                 double v = 0;
@@ -178,48 +208,103 @@ public sealed class TeletextMlse
         return n > 0 ? r / n : 0;
     }
 
-    double Viterbi(double[] Y, double[] C, byte[] bits)
+    static void AddScaled(Span<double> sum, ReadOnlySpan<double> x, double scale)
+    {
+        int k = 0;
+        if (Vector256.IsHardwareAccelerated)
+        {
+            var factor = Vector256.Create(scale);
+            for (; k + 4 <= sum.Length; k += 4)
+                (Vector256.Create<double>(sum[k..]) + Vector256.Create(x[k..]) * factor).CopyTo(sum[k..]);
+        }
+        for (; k < sum.Length; k++) sum[k] += x[k] * scale;
+    }
+
+    double Viterbi(Work w, double[] Y, double[] C, byte[] bits)
     {
         int R = M.R, hs = NS >> 1;
-        var pred = new float[NS * NP];
-        for (int s = 0; s < NS; s++)
-            for (int p = 0; p < NP; p++)
+        float[] pred = w.Pred, bm = w.Bm, met = w.Met, nm = w.Nm;
+        byte[] back = w.Back;
+        // The level of every state, one tap at a time from the constant.
+        for (int p = 0; p < NP; p++)
+        {
+            double[] sum = w.Sum, next = w.Next;
+            sum[0] = C[p * K1 + NTAP];
+            for (int k = 0, size = 1; k < NTAP; k++, size *= 2)
             {
-                double v = C[p * K1 + NTAP];
-                for (int k = 0; k < NTAP; k++) v += (((s >> (NTAP - 1 - k)) & 1) != 0 ? 1.0 : -1.0) * C[p * K1 + k];
-                pred[s * NP + p] = (float)v;
+                double tap = C[p * K1 + k];
+                for (int j = 0; j < size; j++) { next[2 * j] = sum[j] - tap; next[2 * j + 1] = sum[j] + tap; }
+                (sum, next) = (next, sum);
             }
-        var met = new float[NS]; var nm = new float[NS]; var bm = new float[NS];
-        var back = new bool[NT * NS];
+            for (int s = 0; s < NS; s++) pred[p * NS + s] = (float)sum[s];
+        }
+        bool vectors = Vector256.IsHardwareAccelerated && NS >= 16;
+        ref float level = ref MemoryMarshal.GetArrayDataReference(pred);
+        int stride = NS / 8;
+        if (!vectors) Array.Clear(back);
         for (int i = 0; i < NT; i++)
         {
             float y0 = (float)Y[i * 3], y1 = (float)Y[i * 3 + 1], y2 = (float)Y[i * 3 + 2];
-            int m = km[i], v = kv[i];
-            for (int s = 0; s < NS; s++)
+            int m = km[i], v = kv[i], s = 0;
+            if (vectors)
             {
-                if ((s & m) != v) { bm[s] = 1e9f; continue; }
-                float a = y0 - pred[s * 3], b = y1 - pred[s * 3 + 1], c = y2 - pred[s * 3 + 2];
+                Vector256<float> v0 = Vector256.Create(y0), v1 = Vector256.Create(y1), v2 = Vector256.Create(y2);
+                ref float cost = ref MemoryMarshal.GetArrayDataReference(bm);
+                for (; s < NS; s += 8)
+                {
+                    var a = v0 - Vector256.LoadUnsafe(ref level, (nuint)s);
+                    var b = v1 - Vector256.LoadUnsafe(ref level, (nuint)(NS + s));
+                    var c = v2 - Vector256.LoadUnsafe(ref level, (nuint)(2 * NS + s));
+                    (a * a + b * b + c * c).StoreUnsafe(ref cost, (nuint)s);
+                }
+            }
+            for (; s < NS; s++)
+            {
+                float a = y0 - pred[s], b = y1 - pred[NS + s], c = y2 - pred[2 * NS + s];
                 bm[s] = a * a + b * b + c * c;
             }
+            // Only at the two ends of the packet some bits are known.
+            if (m != 0)
+                for (s = 0; s < NS; s++) if ((s & m) != v) bm[s] = 1e9f;
             if (i == 0) { Array.Copy(bm, met, NS); continue; }
-            int bo = i * NS;
-            for (int s = 0; s < NS; s++)
+            int bo = i * stride;
+            s = 0;
+            if (vectors)
+            {
+                ref float from = ref MemoryMarshal.GetArrayDataReference(met);
+                ref float to = ref MemoryMarshal.GetArrayDataReference(nm);
+                ref float cost = ref MemoryMarshal.GetArrayDataReference(bm);
+                for (; s < NS; s += 16)
+                {
+                    var low = Vector256.LoadUnsafe(ref from, (nuint)(s >> 1));
+                    var high = Vector256.LoadUnsafe(ref from, (nuint)((s >> 1) + hs));
+                    var choice = Vector256.LessThan(high, low);
+                    var better = Vector256.ConditionalSelect(choice, high, low);
+                    // Each pair of states comes from the same two.
+                    (Vector256.Shuffle(better, Vector256.Create(0, 0, 1, 1, 2, 2, 3, 3))
+                        + Vector256.LoadUnsafe(ref cost, (nuint)s)).StoreUnsafe(ref to, (nuint)s);
+                    (Vector256.Shuffle(better, Vector256.Create(4, 4, 5, 5, 6, 6, 7, 7))
+                        + Vector256.LoadUnsafe(ref cost, (nuint)(s + 8))).StoreUnsafe(ref to, (nuint)(s + 8));
+                    back[bo + (s >> 4)] = (byte)choice.ExtractMostSignificantBits();
+                }
+            }
+            for (; s < NS; s++)
             {
                 float m0 = met[s >> 1], m1 = met[(s >> 1) | hs];
                 bool ch = m1 < m0;
                 nm[s] = (ch ? m1 : m0) + bm[s];
-                back[bo + s] = ch;
+                if (ch) back[bo + (s >> 4)] |= (byte)(1 << ((s >> 1) & 7));
             }
             (met, nm) = (nm, met);
         }
         int st = 0;
         for (int q = 1; q < NS; q++) if (met[q] < met[st]) st = q;
         double best = met[st];
-        var o = new byte[NT + R];
+        byte[] o = w.Path;
         for (int i = NT - 1; i > 0; i--)
         {
             o[i + R] = (byte)(st & 1);
-            bool ch = back[i * NS + st];
+            bool ch = (back[i * stride + (st >> 4)] >> ((st >> 1) & 7) & 1) != 0;
             st = (st >> 1) | (ch ? 1 << (NTAP - 1) : 0);
         }
         for (int k = 0; k <= R; k++) o[k] = (byte)((st >> (R - k)) & 1);
@@ -241,14 +326,15 @@ public sealed class TeletextMlse
     public MlseResult Decode(float[] line, double lo, double hi, double step, bool learn)
     {
         var y = Normalize(line);
-        var Y = new double[NT * NP];
+        Work w = Buffers();
+        double[] Y = w.Y;
         var sc = new List<(double R, double Off)>();
         double[]? prior = Prior.Length > 0 ? Prior : null;
         for (double off = lo; off < hi + 1e-9; off += step)
         {
-            Sample(y, off, Y);
+            Sample(y, off, Y, 24); // the start is chosen on the clock run-in and framing code
             double r;
-            if (prior is null) r = Fit(Y, prepm, 24, M.L, 24 - M.R, null, 0, out _);
+            if (prior is null) r = Fit(w, Y, prepm, 24, M.L, 24 - M.R, null, 0, residual: true, out _);
             else
             {
                 r = 0;
@@ -271,14 +357,14 @@ public sealed class TeletextMlse
         for (int t = 0; t < Math.Min(M.NTop, sc.Count); t++)
         {
             double off = sc[t].Off;
-            Sample(y, off, Y);
-            Fit(Y, prepm, 24, M.L, 24 - M.R, prior, 2.0, out double[] C);
-            double met = Viterbi(Y, C, bits);
+            Sample(y, off, Y, NT);
+            Fit(w, Y, prepm, 24, M.L, 24 - M.R, prior, 2.0, residual: false, out double[] C);
+            double met = Viterbi(w, Y, C, bits);
             for (int r = 0; r < M.Refits; r++)
             {
                 for (int i = 0; i < NT; i++) pm[i] = bits[i] * 2.0 - 1;
-                Fit(Y, pm, NT, M.L, NT - M.R, null, 0, out C);
-                met = Viterbi(Y, C, bits);
+                Fit(w, Y, pm, NT, M.L, NT - M.R, null, 0, residual: false, out C);
+                met = Viterbi(w, Y, C, bits);
             }
             if (met < best) { best = met; boff = off; Array.Copy(bits, bbits, NT); bC = C; }
         }
@@ -288,7 +374,7 @@ public sealed class TeletextMlse
         if (learn && res.Good) Learn(bC);
         if (M.Code is not null && bC.Length > 0)
         {
-            Sample(y, boff, Y);
+            Sample(y, boff, Y, NT);
             RefineBytes(Y, bC, bbits);
             BytesLsb(bbits, 24, M.NBytes, res.Data);
         }

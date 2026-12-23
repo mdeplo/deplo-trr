@@ -113,6 +113,14 @@ Teletext Rescue built from the same tape:
 Files trained before this change may have been trained without it: train the
 capture again, or keep the MLSE decoder on when deconvolving.
 
+## The last pass is the next deconvolution
+
+After the training passes the capture is read once more to measure the final
+patterns. That is exactly the deconvolution offered at the end, so its packets
+(and soft candidates) are kept and opened at once instead of reading the capture
+again. This needs the same settings: the MLSE decoder on, tape-trained patterns
+in use and no advanced mode; otherwise the capture is deconvolved as usual.
+
 ## The recovered text matters
 
 Training learns whatever the recovered text says. Errors that the squash
