@@ -141,6 +141,7 @@ public partial class MainWindow
         CancellationTokenSource? cancellation = null;
         bool running = false;
         string? savedPatterns = null;
+        ReadyDeconvolution? ready = null;
         string[] report = [];
         cancelButton.Click += (_, _) =>
         {
@@ -219,11 +220,20 @@ public partial class MainWindow
                     CorrectWords = true,
                     Level15 = _sessionState.Level15Mode == true,
                 };
+                // The last pass is the deconvolution that comes next, unless its
+                // settings would differ: keep what it reads.
+                bool keepLastPass = _sessionState.VbiMlse == true && _sessionState.UseTapePatterns != false
+                    && !selection.Value.AdvancedMode;
+                if (ready is not null) await ready.DisposeAsync(); // an attempt that failed
+                ready = null;
+                if (keepLastPass) ready = new ReadyDeconvolution(_sessionState.WriteSoftCandidates ?? true);
+                TapeTrainingOutput? lastPass = ready?.Output;
                 var (table, results) = labels is null
                     ? await Task.Run(() => TapePatternTrainer.TrainOnOwnRecoveryAsync(
-                        OpenCapture, options, squashOptions, passCount, Report, cancellation.Token))
+                        OpenCapture, options, squashOptions, passCount, Report, cancellation.Token, lastPass))
                     : await Task.Run(() => TapePatternTrainer.TrainAsync(
-                        OpenCapture, options, labels, passCount, Report, cancellation.Token));
+                        OpenCapture, options, labels, passCount, Report, cancellation.Token, lastPass));
+                if (ready is not null) await ready.CloseAsync();
                 string patternsPath = TapePatternTrainer.PathFor(capturePath);
                 await File.WriteAllBytesAsync(patternsPath, table);
                 report = results.Select(result =>
@@ -248,11 +258,59 @@ public partial class MainWindow
                 useOpenSquash.IsEnabled = squashOpen;
             }
         };
-        await dialog.ShowDialog(this);
+        try
+        {
+            await dialog.ShowDialog(this);
 
-        // Training usually comes right before a deconvolution: go on with the same settings.
-        if (savedPatterns is not null && await OfferDeconvolutionAfterTrainingAsync(savedPatterns, report))
-            await DeconvolveVbiCaptureAsync(capturePath, preset, selection.Value.AdvancedMode);
+            // Training usually comes right before a deconvolution: go on with the same settings.
+            if (savedPatterns is not null && await OfferDeconvolutionAfterTrainingAsync(savedPatterns, report))
+                await DeconvolveVbiCaptureAsync(capturePath, preset, selection.Value.AdvancedMode, ready);
+        }
+        finally
+        {
+            if (ready is not null) await ready.DisposeAsync();
+        }
+    }
+
+    /// <summary>The packets of the last training pass in temporary files, which the
+    /// deconvolution that follows takes over instead of reading the capture again.</summary>
+    private sealed class ReadyDeconvolution : IAsyncDisposable
+    {
+        private readonly FileStream _packets;
+        private readonly FileStream? _softFile;
+        private readonly TeletextSoftCandidates.Writer? _soft;
+        private bool _closed;
+
+        public ReadyDeconvolution(bool writeSoft)
+        {
+            PacketsPath = Path.Combine(Path.GetTempPath(), $"TeletextRecoveReese-{Guid.NewGuid():N}.t42");
+            _packets = new FileStream(PacketsPath, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20, FileOptions.Asynchronous);
+            if (writeSoft)
+            {
+                _softFile = new FileStream(TeletextSoftCandidates.PathFor(PacketsPath), FileMode.CreateNew, FileAccess.Write, FileShare.None, 1 << 20, FileOptions.Asynchronous);
+                _soft = new TeletextSoftCandidates.Writer(_softFile);
+            }
+            Output = new TapeTrainingOutput(_packets, _soft);
+        }
+
+        public string PacketsPath { get; }
+        public TapeTrainingOutput Output { get; }
+
+        public async Task CloseAsync()
+        {
+            if (_closed) return;
+            _closed = true;
+            if (_soft is not null) await _soft.DisposeAsync();
+            if (_softFile is not null) await _softFile.DisposeAsync();
+            await _packets.DisposeAsync();
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            try { await CloseAsync(); } catch (IOException) { }
+            foreach (string path in new[] { PacketsPath, TeletextSoftCandidates.PathFor(PacketsPath) })
+                try { File.Delete(path); } catch (IOException) { } catch (UnauthorizedAccessException) { }
+        }
     }
 
     /// <summary>Shows the result of a training and asks whether to deconvolve the capture

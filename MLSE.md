@@ -43,8 +43,13 @@ On the other captures it was confident on 29% (r4, r4_2) to 86% (c5) of the
 lines; dictionary-unknown words fell everywhere (c5 11.8% → 10.8%, i1 73.8% →
 50.0%) and tmc kept 4,020 rows instead of 3,266.
 
-It is slower: c5_2 took 81 seconds instead of 33. The decoder runs on the
-processor, beside the OpenCL pattern matcher. The soft candidates (.soft) of a
+The decoder runs on the processor, beside the OpenCL pattern matcher. At first
+it was slow (c5_2 took 81 seconds instead of 33); it now samples only the clock
+run-in to choose where a line starts and runs the Viterbi search with vector
+instructions, 4.5 to 12 times faster per line with bit-identical results
+(checked on r4, i1, tmc and r3). On tmc, on a busy computer, a deconvolution
+takes 57 seconds with it or without it (68 to 78 before): the graphics card is
+now what limits the speed. The soft candidates (.soft) of a
 line read by the MLSE are left empty, since they belong to the patterns'
 reading; tape-trained patterns still read the lines the MLSE is not confident
 about.

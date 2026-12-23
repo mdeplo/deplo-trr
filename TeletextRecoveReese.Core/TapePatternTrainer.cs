@@ -267,7 +267,8 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
         IReadOnlyList<byte[]> labelPackets,
         int passes,
         Action<int, VbiDeconvolutionProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TapeTrainingOutput? lastPass = null)
     {
         byte[] table = options.ParityTable ?? ReadAll(VbiPatternResources.OpenParity(options.TapeFormat));
         var results = new List<TapePatternTrainingPass>();
@@ -276,10 +277,8 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             var trainer = new TapePatternTrainer(table, labelPackets);
             int current = pass;
             var reporter = progress is null ? null : new Progress<VbiDeconvolutionProgress>(value => progress(current, value));
-            await using (Stream input = openInput())
-                await VbiDeconvolutionEngine.DeconvolveAsync(
-                    input, Stream.Null, PassOptions(options, table), reporter, null, cancellationToken,
-                    packetObserver: trainer).ConfigureAwait(false);
+            await DeconvolvePassAsync(openInput, PassOptions(options, table), reporter, trainer,
+                pass > passes ? lastPass : null, cancellationToken).ConfigureAwait(false);
             var (trained, result) = trainer.Build(pass);
             results.Add(result);
             // The extra last pass only measures the final table.
@@ -305,7 +304,8 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
         RecoverySquashOptions squashOptions,
         int passes,
         Action<int, VbiDeconvolutionProgress>? progress,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        TapeTrainingOutput? lastPass = null)
     {
         // The trained table replaces the bundled one, so only the first recovered
         // text depends on the starting patterns: for every VHS variant start from
@@ -339,10 +339,8 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             var recorder = new Recorder();
             int current = pass;
             var reporter = progress is null ? null : new Progress<VbiDeconvolutionProgress>(value => progress(current, value));
-            await using (Stream input = openInput())
-                await VbiDeconvolutionEngine.DeconvolveAsync(
-                    input, Stream.Null, PassOptions(options, table), reporter, null, cancellationToken,
-                    packetObserver: recorder).ConfigureAwait(false);
+            await DeconvolvePassAsync(openInput, PassOptions(options, table), reporter, recorder,
+                pass > passes ? lastPass : null, cancellationToken).ConfigureAwait(false);
             cancellationToken.ThrowIfCancellationRequested();
             var labels = await Task.Run(() => RecoverySquasher.Build(
                 recorder.Packets, labelOptions, cancellationToken: cancellationToken), cancellationToken).ConfigureAwait(false);
@@ -365,6 +363,23 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
             if (pass <= passes) table = trained;
         }
         return (table, results);
+    }
+
+    private static async Task DeconvolvePassAsync(
+        Func<Stream> openInput,
+        VbiCaptureOptions options,
+        IProgress<VbiDeconvolutionProgress>? progress,
+        IVbiPacketObserver observer,
+        TapeTrainingOutput? keep,
+        CancellationToken cancellationToken)
+    {
+        await using Stream input = openInput();
+        var result = await VbiDeconvolutionEngine.DeconvolveAsync(
+            input, keep?.Packets ?? Stream.Null, options, progress, null, cancellationToken,
+            packetObserver: observer, softOutput: keep?.Soft).ConfigureAwait(false);
+        if (keep is null) return;
+        keep.Options = options;
+        keep.Result = result;
     }
 
     /// <summary>Keeps every packet, and the bits of display rows as bytes.</summary>

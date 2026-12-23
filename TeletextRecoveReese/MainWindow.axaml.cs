@@ -9101,7 +9101,8 @@ public partial class MainWindow : Window
         await DeconvolveVbiCaptureAsync(inputPath, selection.Value.Preset, selection.Value.AdvancedMode);
     }
 
-    private async Task DeconvolveVbiCaptureAsync(string inputPath, CaptureCardPreset preset, bool advancedMode)
+    private async Task DeconvolveVbiCaptureAsync(string inputPath, CaptureCardPreset preset, bool advancedMode,
+        ReadyDeconvolution? ready = null)
     {
         int extraRoll = _sessionState.VbiExtraRoll ?? 0;
         VbiTapeFormat tapeFormat = _sessionState.VbiTapeFormat ?? VbiTapeFormat.Vhs;
@@ -9119,10 +9120,26 @@ public partial class MainWindow : Window
                 null, null, null, null, inputPath);
             return;
         }
-        string temporaryOutput = Path.Combine(Path.GetTempPath(), $"TeletextRecoveReese-{Guid.NewGuid():N}.t42");
-        string temporarySoft = TeletextSoftCandidates.PathFor(temporaryOutput);
         bool writeSoft = _sessionState.WriteSoftCandidates ?? true;
         byte[]? tapePatterns = LoadTapePatterns(inputPath);
+        var options = new VbiCaptureOptions(
+            preset.Name, preset.SampleRate, preset.LineLength, preset.LineStart,
+            preset.LineStartEnd, preset.SampleType == "UInt16", preset.FieldLines,
+            preset.FieldRangeStart, preset.FieldRangeEnd,
+            preset.StandardDeviationThreshold,
+            preset.SignalLevelThreshold, preset.CriFcRangeThreshold,
+            preset.CriFcConfidenceThreshold,
+            ExtraRoll: extraRoll,
+            TapeFormat: tapeFormat,
+            EqualizeLineLevels: equalizeLineLevels,
+            Level15: _sessionState.Level15Mode == true,
+            ParityTable: tapePatterns,
+            Mlse: mlseDecoderEnabled);
+        if (ready is not null && !(ready.Output.Matches(options) && ready.Output.Soft is not null == writeSoft)) ready = null;
+        if (ready is not null) showLivePreview = false; // already read by the last training pass
+        string temporaryOutput = ready?.PacketsPath
+            ?? Path.Combine(Path.GetTempPath(), $"TeletextRecoveReese-{Guid.NewGuid():N}.t42");
+        string temporarySoft = TeletextSoftCandidates.PathFor(temporaryOutput);
         using var cancellation = new CancellationTokenSource();
         var phaseText = new TextBlock { Text = "Preparing OpenCL deconvolution…", TextWrapping = TextWrapping.Wrap };
         var detailText = new TextBlock { Foreground = Brushes.LightGray };
@@ -9180,7 +9197,7 @@ public partial class MainWindow : Window
             phaseText.Text = "Aborting…";
         };
 
-        VbiDeconvolutionResult? result = null;
+        VbiDeconvolutionResult? result = ready?.Output.Result;
         Exception? failure = null;
         var elapsedTimer = Stopwatch.StartNew();
         PageAssembler? liveAssembler = null;
@@ -9269,7 +9286,7 @@ public partial class MainWindow : Window
                 timingText.Text = $"Elapsed {FormatVbiDuration(elapsed)}   Expected: calculating…";
             }
         });
-        _ = Task.Run(async () =>
+        if (ready is null) _ = Task.Run(async () =>
         {
             try
             {
@@ -9279,19 +9296,6 @@ public partial class MainWindow : Window
                     ? new FileStream(temporarySoft, FileMode.CreateNew, FileAccess.Write, FileShare.None, 1024 * 1024, FileOptions.Asynchronous | FileOptions.SequentialScan)
                     : null;
                 await using var softWriter = softFile is null ? null : new TeletextSoftCandidates.Writer(softFile);
-                var options = new VbiCaptureOptions(
-                    preset.Name, preset.SampleRate, preset.LineLength, preset.LineStart,
-                    preset.LineStartEnd, preset.SampleType == "UInt16", preset.FieldLines,
-                    preset.FieldRangeStart, preset.FieldRangeEnd,
-                    preset.StandardDeviationThreshold,
-                    preset.SignalLevelThreshold, preset.CriFcRangeThreshold,
-                    preset.CriFcConfidenceThreshold,
-                    ExtraRoll: extraRoll,
-                    TapeFormat: tapeFormat,
-                    EqualizeLineLevels: equalizeLineLevels,
-                    Level15: _sessionState.Level15Mode == true,
-                    ParityTable: tapePatterns,
-                    Mlse: mlseDecoderEnabled);
                 result = await VbiDeconvolutionEngine.DeconvolveAsync(
                     input, output, options, reporter, packetReporter, cancellation.Token,
                     softOutput: softWriter);
@@ -9303,7 +9307,7 @@ public partial class MainWindow : Window
                 progressDialog.Close();
             });
         });
-        await progressDialog.ShowDialog(this);
+        if (ready is null) await progressDialog.ShowDialog(this);
         packetReporter.Enabled = false;
         bool openingPartialCapture = false;
 
@@ -9367,7 +9371,9 @@ public partial class MainWindow : Window
                 return;
             }
 
-            _broadcastStreamIdentity = AnalyzeTeletextStreamIdentity(_broadcastPackets);
+            _broadcastStreamIdentity = AnalyzeTeletextStreamIdentity(ready is null
+                ? _broadcastPackets
+                : (await File.ReadAllBytesAsync(temporaryOutput)).Chunk(42).Where(packet => packet.Length == 42).ToList());
             IStorageFile? savedOutputFile = await SaveFilePickerRememberingFolderAsync(new FilePickerSaveOptions
             {
                 Title = "Save deconvolved T42 capture (Cancel to open without saving)",
