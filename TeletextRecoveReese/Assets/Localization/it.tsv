@@ -216,7 +216,7 @@ Deconvolving file — {0}%	Deconvoluzione del file — {0}%
 Deconvolving file…	Deconvoluzione del file…
 Deconvolving VBI capture	Deconvoluzione della cattura VBI
 Deconvolving VBI capture — {0}	Deconvoluzione della cattura VBI — {0}
-Deconvolving with OpenCL — {0}%	Deconvoluzione con OpenCL — {0}%
+Deconvolving with {0} — {1}%	Deconvoluzione con {0} — {1}%
 Default G0 + enhancements	G0 predefinito + estensioni
 Define object · mode 0x{0}, data 0x{1}	Definisci oggetto · modo 0x{0}, dati 0x{1}
 Delete	Elimina
@@ -593,7 +593,6 @@ Portuguese/Spanish	Portoghese/Spagnolo
 Preferences	Preferenze
 Preferences…	Preferenze…
 Preparing file deconvolution…	Preparazione della deconvoluzione del file…
-Preparing OpenCL deconvolution…	Preparazione della deconvoluzione OpenCL…
 Preparing recovery…	Preparazione del recupero…
 Preserve capture timing	Preserva la temporizzazione della cattura
 Preset thresholds: std-dev {0} · signal {1} · CRI/FC range {2} · confidence {3}	Soglie del preset: dev. std {0} · segnale {1} · intervallo CRI/FC {2} · confidenza {3}
@@ -624,7 +623,7 @@ Recording segments	Segmenti della registrazione
 Recover repeatedly observed contents as separate virtual subpages.	Recupera i contenuti osservati ripetutamente come sottopagine virtuali separate.
 Recovered by deplo-trr at every pass (smart squash with word correction)	Recuperato da deplo-trr a ogni passaggio (squash smart con correzione delle parole)
 Recovered text	Testo recuperato
-Recovered {0} packets from {1} detected Teletext lines.\nOpenCL device: {2}	Recuperati {0} pacchetti da {1} righe Teletext rilevate.\nDispositivo OpenCL: {2}
+Recovered {0} packets from {1} detected Teletext lines.\nDecoder: {2}	Recuperati {0} pacchetti da {1} righe Teletext rilevate.\nDecoder: {2}
 Recovered {0} Teletext packets using the driver-reported VBI format. Create a reusable capture-card preset with the detected sample rate, line length and field count?	Recuperati {0} pacchetti Teletext usando il formato VBI riportato dal driver. Creare un preset di scheda di acquisizione riutilizzabile con la frequenza di campionamento, la lunghezza di riga e il numero di semiquadri rilevati?
 Recovered {0} Teletext packets. Raw VBI recording was disabled; open the decoded stream or discard everything.	Recuperati {0} pacchetti Teletext. La registrazione VBI grezza era disattivata; apri il flusso decodificato o scarta tutto.
 Recovered {0} Teletext packets. The raw VBI capture was stored to {1}. Open the decoded stream or discard it.	Recuperati {0} pacchetti Teletext. La cattura VBI grezza è stata salvata in {1}. Apri il flusso decodificato o scartala.
@@ -791,7 +790,7 @@ The open squashed stream	Il flusso squash aperto
 The opened source file will not be overwritten. Repairs stay in memory and can be saved explicitly as a repaired captured stream.	Il file sorgente aperto non verrà sovrascritto. Le riparazioni restano in memoria e possono essere salvate esplicitamente come flusso catturato riparato.
 The output file cannot be the same as the source VBI capture.	Il file di output non può coincidere con la cattura VBI sorgente.
 The recovered stream is empty.	Il flusso recuperato è vuoto.
-The recovered text of this capture is used as truth: every reception that resembles it teaches the deconvolution how this tape distorts each character. By default deplo-trr recovers it itself at every pass, with the smart squash and word correction, so each pass learns from a better text. Training always uses the MLSE decoder; its check box only applies to the deconvolution.	Il testo recuperato di questa cattura è usato come riferimento: ogni ricezione che gli somiglia insegna alla deconvoluzione come il nastro distorce ogni carattere. Per impostazione predefinita deplo-trr lo recupera da solo a ogni passaggio, con lo squash smart e la correzione delle parole, così ogni passaggio impara da un testo migliore. L'addestramento usa sempre il decoder MLSE; la sua casella vale solo per la deconvoluzione.
+The recovered text of this capture is used as truth: every reception that resembles it teaches the deconvolution how this tape distorts each character. By default deplo-trr recovers it itself at every pass, with the smart squash and word correction, so each pass learns from a better text. Training always uses the MLSE decoders; their check box only applies to the deconvolution.	Il testo recuperato di questa cattura è usato come riferimento: ogni ricezione che gli somiglia insegna alla deconvoluzione come il nastro distorce ogni carattere. Per impostazione predefinita deplo-trr lo recupera da solo a ogni passaggio, con lo squash smart e la correzione delle parole, così ogni passaggio impara da un testo migliore. L'addestramento usa sempre i decoder MLSE; la loro casella vale solo per la deconvoluzione.
 The selected destination is not a local file.	La destinazione selezionata non è un file locale.
 The selected DirectShow crossbar is no longer available.	Il crossbar DirectShow selezionato non è più disponibile.
 The selected DirectShow crossbar is unavailable.	Il crossbar DirectShow selezionato non è disponibile.
@@ -929,8 +928,13 @@ _Undo	_Annulla
 _View	_Visualizza
 Help	Aiuto
 Page {0} · subpage {1}	Pagina {0} · sottopagina {1}
-MLSE decoder (Teletext Rescue)	Decoder MLSE (Teletext Rescue)
-Reads every Teletext line again with an MLSE decoder ported from Teletext Rescue and keeps its packet where it is confident. Slower; better on worn tapes.	Rilegge ogni riga Teletext con un decoder MLSE portato da Teletext Rescue e ne tiene il pacchetto dove è sicuro. Più lento; migliore sui nastri usurati.
+Check the patterns with two MLSE decoders	Verifica i modelli con due decoder MLSE
+Decoding	Decodifica
+Pattern matching	Confronto con i modelli
+MLSE (adaptive)	MLSE (adattivo)
+MLSE learns each line's signal on the CPU, without tape patterns.	MLSE impara il segnale di ogni riga con la CPU, senza modelli del nastro.
+Preparing {0} deconvolution…	Preparazione della deconvoluzione {0}…
+Reads every Teletext line also with two MLSE decoders, one ported from Teletext Rescue and the one of the adaptive decoding: where they agree they correct the patterns. Slower; better on every tape.	Legge ogni riga Teletext anche con due decoder MLSE, uno portato da Teletext Rescue e quello della decodifica adattiva: dove sono d'accordo correggono i modelli. Più lento; migliore su tutti i nastri.
 Reading RF capture	Lettura della cattura RF
 Reading the VBI lines…	Lettura delle righe VBI…
 Reading the VBI lines — {0}%	Lettura delle righe VBI — {0}%

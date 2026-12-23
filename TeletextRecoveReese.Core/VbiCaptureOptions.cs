@@ -13,6 +13,16 @@ public enum VbiTapeFormat
     VhsComposite = 4,
 }
 
+/// <summary>How the bits of a detected Teletext line are read.</summary>
+// Values are stored in the session state, so existing ones must not change.
+public enum VbiDecodingMethod
+{
+    /// <summary>The trained pattern tables of the selected tape format, on OpenCL.</summary>
+    PatternMatching = 0,
+    /// <summary>Sequence estimation with a channel model fitted to every line, on the CPU.</summary>
+    Mlse = 1,
+}
+
 public sealed record VbiCaptureOptions(
     string Name,
     double SampleRate,
@@ -38,9 +48,10 @@ public sealed record VbiCaptureOptions(
     // A pattern table for displayable characters replacing the bundled parity
     // table of the tape format, e.g. one trained on this tape (fork).
     byte[]? ParityTable = null,
-    // Read every line again with an MLSE decoder ported from Teletext Rescue and
-    // keep its packet where it is confident (fork, see TeletextMlse).
-    bool Mlse = false);
+    // Pattern matching only: read every line also with two MLSE decoders and let
+    // the three readings vote (fork, see VbiPacketVote).
+    bool Mlse = false,
+    VbiDecodingMethod DecodingMethod = VbiDecodingMethod.PatternMatching);
 
 public readonly record struct VbiDeconvolutionProgress(
     long ProcessedLines,

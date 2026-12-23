@@ -426,6 +426,7 @@ public partial class MainWindow : Window
         public int CapturePresetDefaultsVersion { get; set; }
         public int? VbiExtraRoll { get; set; }
         public VbiTapeFormat? VbiTapeFormat { get; set; }
+        public VbiDecodingMethod? VbiDecodingMethod { get; set; }
         public bool? VbiEqualizeLineLevels { get; set; }
         public bool? VbiMlse { get; set; }
         public bool? Level15Mode { get; set; }
@@ -5775,8 +5776,9 @@ public partial class MainWindow : Window
         var cancelButton = new Button { Content = "Cancel", Width = 90, IsCancel = true };
         var extraRoll = CreateVbiExtraRollControl();
         var tapeFormat = CreateVbiTapeFormatControl();
+        var decodingMethod = CreateVbiDecodingMethodControl(tapeFormat);
         var equalizeLineLevels = CreateVbiEqualizeLineLevelsCheckBox();
-        var mlseDecoder = CreateVbiMlseCheckBox();
+        var mlseDecoder = CreateVbiMlseCheckBox(decodingMethod);
         ComboBox rawVbiStorageCombo = CreateRawVbiStorageCombo();
         var liveDeconvolutionCheckBox = new CheckBox
         {
@@ -5912,6 +5914,7 @@ public partial class MainWindow : Window
                                     },
                                 },
                             },
+                            CreateVbiDecodingMethodPanel(decodingMethod),
                             CreateVbiTapeFormatPanel(tapeFormat),
                             CreateVbiExtraRollPanel(extraRoll),
                         },
@@ -6540,6 +6543,7 @@ public partial class MainWindow : Window
                 _sessionState.LastCaptureCardPresetName = preset.Name;
             _sessionState.VbiExtraRoll = (int)(extraRoll.Value ?? 0);
             SaveVbiTapeFormat(tapeFormat);
+            SaveVbiDecodingMethod(decodingMethod);
             _sessionState.VbiEqualizeLineLevels = equalizeLineLevels.IsChecked == true;
             _sessionState.VbiMlse = mlseDecoder.IsChecked == true;
             _sessionState.LastLiveCaptureInterface = captureInterface.Path;
@@ -6764,7 +6768,8 @@ public partial class MainWindow : Window
                 EqualizeLineLevels: _sessionState.VbiEqualizeLineLevels ?? false,
                 Level15: _sessionState.Level15Mode == true,
                 ParityTable: fileMode ? LoadTapePatterns(sourceFilePath) : null,
-                Mlse: _sessionState.VbiMlse ?? false);
+                Mlse: _sessionState.VbiMlse ?? false,
+                DecodingMethod: _sessionState.VbiDecodingMethod ?? VbiDecodingMethod.PatternMatching);
             // Preview pixels use eight-bit levels; decoding retains the source precision.
             var previewOptions = options with { IsUInt16 = false };
             VbiTcpServer? vbiServer = null;
@@ -9121,7 +9126,9 @@ public partial class MainWindow : Window
             return;
         }
         bool writeSoft = _sessionState.WriteSoftCandidates ?? true;
-        byte[]? tapePatterns = LoadTapePatterns(inputPath);
+        byte[]? tapePatterns = _sessionState.VbiDecodingMethod == VbiDecodingMethod.Mlse
+            ? null // reads without patterns
+            : LoadTapePatterns(inputPath);
         var options = new VbiCaptureOptions(
             preset.Name, preset.SampleRate, preset.LineLength, preset.LineStart,
             preset.LineStartEnd, preset.SampleType == "UInt16", preset.FieldLines,
@@ -9134,14 +9141,16 @@ public partial class MainWindow : Window
             EqualizeLineLevels: equalizeLineLevels,
             Level15: _sessionState.Level15Mode == true,
             ParityTable: tapePatterns,
-            Mlse: mlseDecoderEnabled);
+            Mlse: mlseDecoderEnabled,
+            DecodingMethod: _sessionState.VbiDecodingMethod ?? VbiDecodingMethod.PatternMatching);
         if (ready is not null && !(ready.Output.Matches(options) && ready.Output.Soft is not null == writeSoft)) ready = null;
         if (ready is not null) showLivePreview = false; // already read by the last training pass
         string temporaryOutput = ready?.PacketsPath
             ?? Path.Combine(Path.GetTempPath(), $"TeletextRecoveReese-{Guid.NewGuid():N}.t42");
         string temporarySoft = TeletextSoftCandidates.PathFor(temporaryOutput);
         using var cancellation = new CancellationTokenSource();
-        var phaseText = new TextBlock { Text = "Preparing OpenCL deconvolution…", TextWrapping = TextWrapping.Wrap };
+        string decoderName = _sessionState.VbiDecodingMethod == VbiDecodingMethod.Mlse ? "MLSE" : "OpenCL";
+        var phaseText = new TextBlock { Text = $"Preparing {decoderName} deconvolution…", TextWrapping = TextWrapping.Wrap };
         var detailText = new TextBlock { Foreground = Brushes.LightGray };
         var timingText = new TextBlock { Text = "Elapsed 00:00:00   Expected: calculating…", Foreground = Brushes.LightGray };
         var showLiveCheckBox = new CheckBox
@@ -9271,7 +9280,7 @@ public partial class MainWindow : Window
         {
             lastProgress = value;
             progressBar.Value = value.Percent;
-            phaseText.Text = $"Deconvolving with OpenCL — {value.Percent:0.0}%";
+            phaseText.Text = $"Deconvolving with {decoderName} — {value.Percent:0.0}%";
             detailText.Text = $"Lines {value.ProcessedLines:N0}/{value.TotalLines:N0}   Teletext {value.TeletextLines:N0}   Packets {value.PacketsWritten:N0}";
             TimeSpan elapsed = elapsedTimer.Elapsed;
             if (value.ProcessedLines > 0 && value.TotalLines > 0)
@@ -9440,7 +9449,7 @@ public partial class MainWindow : Window
             }
             await ShowMessageAsync(
                 openingPartialCapture ? "Partial VBI capture opened" : "VBI deconvolution complete",
-                $"Recovered {result.PacketsWritten:N0} packets from {result.TeletextLines:N0} detected Teletext lines.\nOpenCL device: {result.OpenClDevice}"
+                $"Recovered {result.PacketsWritten:N0} packets from {result.TeletextLines:N0} detected Teletext lines.\nDecoder: {result.OpenClDevice}"
                 + DescribeTapePatterns(inputPath, tapePatterns));
         }
         finally
@@ -9497,6 +9506,71 @@ public partial class MainWindow : Window
         };
     }
 
+    private sealed record VbiDecodingMethodItem(VbiDecodingMethod Method, string Name)
+    {
+        public override string ToString() => Name;
+    }
+
+    /// <summary>The tape format only applies to pattern matching, so it is disabled for MLSE.</summary>
+    private ComboBox CreateVbiDecodingMethodControl(ComboBox tapeFormat)
+    {
+        List<VbiDecodingMethodItem> methods =
+        [
+            new(VbiDecodingMethod.PatternMatching, "Pattern matching"),
+            new(VbiDecodingMethod.Mlse, "MLSE (adaptive)"),
+        ];
+        VbiDecodingMethod selected = _sessionState.VbiDecodingMethod ?? VbiDecodingMethod.PatternMatching;
+        var control = new ComboBox
+        {
+            ItemsSource = methods,
+            SelectedItem = methods.FirstOrDefault(item => item.Method == selected) ?? methods[0],
+            Width = 170,
+            Height = 34,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        void Update() => tapeFormat.IsEnabled =
+            (control.SelectedItem as VbiDecodingMethodItem)?.Method != VbiDecodingMethod.Mlse;
+        control.SelectionChanged += (_, _) => Update();
+        Update();
+        return control;
+    }
+
+    private void SaveVbiDecodingMethod(ComboBox control)
+    {
+        if (control.SelectedItem is VbiDecodingMethodItem item)
+            _sessionState.VbiDecodingMethod = item.Method;
+    }
+
+    private static Grid CreateVbiDecodingMethodPanel(ComboBox control) => new()
+    {
+        Margin = new Thickness(0, 4),
+        ColumnDefinitions = CreateVbiOptionColumns(),
+        ColumnSpacing = 12,
+        Children =
+        {
+            new TextBlock
+            {
+                Text = "Decoding",
+                FontWeight = FontWeight.SemiBold,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+            new Border
+            {
+                [Grid.ColumnProperty] = 1,
+                Child = control,
+            },
+            new TextBlock
+            {
+                [Grid.ColumnProperty] = 2,
+                Text = "MLSE learns each line's signal on the CPU, without tape patterns.",
+                TextWrapping = TextWrapping.Wrap,
+                Foreground = Brushes.LightGray,
+                VerticalAlignment = VerticalAlignment.Center,
+            },
+        },
+    };
+
     private CheckBox CreateVbiEqualizeLineLevelsCheckBox()
     {
         var checkBox = new CheckBox
@@ -9512,17 +9586,22 @@ public partial class MainWindow : Window
     }
 
     private const string VbiMlseTip =
-        "Reads every Teletext line again with an MLSE decoder ported from Teletext Rescue "
-        + "and keeps its packet where it is confident. Slower; better on worn tapes.";
+        "Reads every Teletext line also with two MLSE decoders, one ported from Teletext Rescue and the one "
+        + "of the adaptive decoding: where they agree they correct the patterns. Slower; better on every tape.";
 
-    private CheckBox CreateVbiMlseCheckBox()
+    /// <summary>The check only applies to pattern matching, like the tape format.</summary>
+    private CheckBox CreateVbiMlseCheckBox(ComboBox decodingMethod)
     {
         var checkBox = new CheckBox
         {
-            Content = "MLSE decoder (Teletext Rescue)",
+            Content = "Check the patterns with two MLSE decoders",
             IsChecked = _sessionState.VbiMlse ?? false,
         };
         ToolTip.SetTip(checkBox, VbiMlseTip);
+        void Update() => checkBox.IsEnabled =
+            (decodingMethod.SelectedItem as VbiDecodingMethodItem)?.Method != VbiDecodingMethod.Mlse;
+        decodingMethod.SelectionChanged += (_, _) => Update();
+        Update();
         return checkBox;
     }
 
@@ -9605,8 +9684,9 @@ public partial class MainWindow : Window
         List<CaptureCardPreset> presets = BuiltInCaptureCardPresets.Concat(_sessionState.CustomCaptureCardPresets).ToList();
         var extraRoll = CreateVbiExtraRollControl();
         var tapeFormat = CreateVbiTapeFormatControl();
+        var decodingMethod = CreateVbiDecodingMethodControl(tapeFormat);
         var equalizeLineLevels = CreateVbiEqualizeLineLevelsCheckBox();
-        var mlseDecoder = CreateVbiMlseCheckBox();
+        var mlseDecoder = CreateVbiMlseCheckBox(decodingMethod);
         var combo = new ComboBox { Width = 420, ItemsSource = presets };
         combo.SelectedItem = presets.FirstOrDefault(p => string.Equals(p.Name, _sessionState.LastCaptureCardPresetName, StringComparison.OrdinalIgnoreCase))
                              ?? presets.FirstOrDefault();
@@ -9644,6 +9724,7 @@ public partial class MainWindow : Window
                     new TextBlock { Text = "Capture card configuration", FontSize = 16, FontWeight = FontWeight.SemiBold },
                     combo,
                     details,
+                    CreateVbiDecodingMethodPanel(decodingMethod),
                     CreateVbiTapeFormatPanel(tapeFormat),
                     CreateVbiExtraRollPanel(extraRoll),
                     equalizeLineLevels,
@@ -9674,6 +9755,7 @@ public partial class MainWindow : Window
                 result = (selected, advancedMode.IsChecked == true);
                 _sessionState.VbiExtraRoll = (int)(extraRoll.Value ?? 0);
                 SaveVbiTapeFormat(tapeFormat);
+                SaveVbiDecodingMethod(decodingMethod);
                 _sessionState.VbiEqualizeLineLevels = equalizeLineLevels.IsChecked == true;
                 _sessionState.VbiMlse = mlseDecoder.IsChecked == true;
                 _sessionState.VbiAdvancedMode = advancedMode.IsChecked == true;

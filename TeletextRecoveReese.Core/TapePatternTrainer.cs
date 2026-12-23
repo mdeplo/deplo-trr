@@ -250,11 +250,11 @@ public sealed class TapePatternTrainer : IVbiPacketBitsObserver
     }
 
     /// <summary>Settings of a training pass: the current table, and always the MLSE
-    /// decoder, whatever the user chose for the deconvolution. Rows are recovered and
+    /// decoders beside the patterns, whatever the user chose for the deconvolution. Rows are recovered and
     /// recognised better with it: on the whole of c5_2, patterns trained without it left
     /// "1:95" for "1995" 76 times in the squash, with it none.</summary>
     public static VbiCaptureOptions PassOptions(VbiCaptureOptions options, byte[] table) =>
-        options with { ParityTable = table, Mlse = true };
+        options with { ParityTable = table, Mlse = true, DecodingMethod = VbiDecodingMethod.PatternMatching };
 
     /// <summary>Train in <paramref name="passes"/> passes, each a full
     /// deconvolution of the capture with the table of the previous pass.

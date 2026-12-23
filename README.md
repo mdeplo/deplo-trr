@@ -11,12 +11,12 @@ Cross-platform tool for teletext recovery, developed with AI tools.<br>
 Capture VBI, deconvolve and restore teletext from tapes all in one cross-platform GUI application.
 
 <p align="left">
-  <a href="https://github.com/sdosenn/TeletextRecoveReese/releases/tag/0.9.5-beta">
-    <img src="https://img.shields.io/badge/Download_latest_release-0.9.5_beta-2ea44f?style=for-the-badge&logo=github" alt="Download TeletextRecoveReese 0.9.5 beta">
+  <a href="https://github.com/sdosenn/TeletextRecoveReese/releases/tag/0.9.6-beta">
+    <img src="https://img.shields.io/badge/Download_latest_release-0.9.6_beta-2ea44f?style=for-the-badge&logo=github" alt="Download TeletextRecoveReese 0.9.6 beta">
   </a>
 </p>
 
-<img width="850" height="608" alt="TeletextRecoveReese preview" src="https://github.com/user-attachments/assets/44b0fcb3-55d9-4319-93ae-7e0ebbebd968" />
+<img width="2077" height="1127" alt="TeletextRecoveReese preview" src="https://github.com/user-attachments/assets/e39f6cd2-db11-4bca-8855-79368a0717a3" />
 
 
 ## Realtime VBI capture and deconvolving chain
@@ -25,11 +25,20 @@ No need to store data to disk and separately deconvolve it later. Do it all in o
 Raw VBI can be stored for preservation if needed.<br>
 You can also hot swap tapes to quickly date taped broadcasts.<br>
 
-<img width="780" height="452" alt="TeletextRecoveReese preview" src="https://github.com/user-attachments/assets/4263db68-66a8-4cfc-b447-ec28574045d8" />
+<img width="1994" height="1112" alt="TeletextRecoveReese preview" src="https://github.com/user-attachments/assets/1d6dc10f-723d-4a6a-a966-86c267077234" />
 
-## Required GPU
-Deconvolution requires a graphic card with OpenCL support.<br>
-Any GPU made in the past 10 years should generally work but newer the GPU the better.
+
+## Decoding methods
+**Pattern matching** compares the signal with patterns trained for the selected tape format<br>(VHS, VHS composite, VHS RF tap, Betamax, Grundig 2x4).<br>
+It requires a graphic card with OpenCL support.<br>Any GPU made in the past 10 years should generally work but newer the GPU the better.<br>
+<br>
+**MLSE (adaptive)** learns the signal of every line from the tape itself and finds the most likely bits, without trained patterns.<br>
+It runs fast enough for live capture on CPU and reads worn tapes better, especially RF tap captures.
+
+## How to achieve the cleanest and the best possible capture?
+Do a RF tap on the VCR and combine [OxideRF](https://github.com/sdosenn/OxideRF) and TeletextRecoveReese using MLSE.<br>
+This combination works in realtime too.
+
 
 ## Supported capture cards
 
@@ -179,8 +188,10 @@ The editor uses one or two synchronized panes:
   [TAPE_PATTERNS.md](TAPE_PATTERNS.md).
 - The smart squash can correct words with an Italian dictionary: see
   [WORD_CORRECTION.md](WORD_CORRECTION.md).
-- Deconvolution can read every line again with an MLSE decoder ported from
-  Teletext Rescue: see [MLSE.md](MLSE.md).
+- Deconvolution can check the patterns with two MLSE decoders, the one of
+  Teletext Rescue and the adaptive one of 0.9.6: see [MLSE.md](MLSE.md).
+- Planned: separating the broadcasters of a tape, see
+  [SERVICE_SEPARATION.md](SERVICE_SEPARATION.md).
 - RF captures of PAL VHS tapes (.flac from a cx card) can be opened directly,
   decoding only their VBI lines: see [RF_CAPTURES.md](RF_CAPTURES.md).
 - The interface is also available in Italian (Preferences → Language): see

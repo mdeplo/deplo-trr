@@ -107,7 +107,7 @@ public partial class MainWindow
                     },
                     new TextBlock
                     {
-                        Text = "The recovered text of this capture is used as truth: every reception that resembles it teaches the deconvolution how this tape distorts each character. By default deplo-trr recovers it itself at every pass, with the smart squash and word correction, so each pass learns from a better text. Training always uses the MLSE decoder; its check box only applies to the deconvolution.",
+                        Text = "The recovered text of this capture is used as truth: every reception that resembles it teaches the deconvolution how this tape distorts each character. By default deplo-trr recovers it itself at every pass, with the smart squash and word correction, so each pass learns from a better text. Training always uses the MLSE decoders; their check box only applies to the deconvolution.",
                         TextWrapping = TextWrapping.Wrap,
                         Foreground = Brushes.LightGray,
                     },
@@ -223,7 +223,7 @@ public partial class MainWindow
                 // The last pass is the deconvolution that comes next, unless its
                 // settings would differ: keep what it reads.
                 bool keepLastPass = _sessionState.VbiMlse == true && _sessionState.UseTapePatterns != false
-                    && !selection.Value.AdvancedMode;
+                    && _sessionState.VbiDecodingMethod != VbiDecodingMethod.Mlse && !selection.Value.AdvancedMode;
                 if (ready is not null) await ready.DisposeAsync(); // an attempt that failed
                 ready = null;
                 if (keepLastPass) ready = new ReadyDeconvolution(_sessionState.WriteSoftCandidates ?? true);

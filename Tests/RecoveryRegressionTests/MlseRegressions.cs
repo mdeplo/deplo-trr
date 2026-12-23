@@ -8,6 +8,8 @@ internal static class MlseRegressions
     public static void Run()
     {
         MlseReadsLinesThroughABlurringChannel();
+        TwoMlseReadingsCorrectThePatterns();
+        AdaptiveMlseReadsAClippedRunIn();
         WordCorrectionKeepsAccentsWrittenAsApostrophes();
     }
 
@@ -32,6 +34,40 @@ internal static class MlseRegressions
         string padded = text.PadRight(40)[..40];
         for (int i = 0; i < 40; i++) packet[2 + i] = Odd(padded[i]);
         return packet;
+    }
+
+    private static void TwoMlseReadingsCorrectThePatterns()
+    {
+        byte[] patterns = Packet(5, "RJTEQUATTRO"), learnt = Packet(5, "RETEQUATTRX"), adaptive = Packet(5, "RETEQUATTRO");
+        byte[] before = (byte[])patterns.Clone();
+        byte[] soft = Enumerable.Repeat((byte)7, TeletextSoftCandidates.RecordLength).ToArray();
+        byte[] voted = VbiPacketVote.Combine(patterns, learnt, () => adaptive, soft);
+        Verify("a byte both MLSE decoders read alike replaces the patterns' one, a byte only one reads does not",
+            voted.SequenceEqual(adaptive) && patterns.SequenceEqual(before));
+        Verify("only the changed byte loses its soft candidates",
+            Enumerable.Range(0, 42).All(i => soft[i * 4] == (i == 3 ? 0 : 7)));
+        Verify("the third reading is not computed when the first two agree",
+            ReferenceEquals(patterns, VbiPacketVote.Combine(patterns, (byte[])patterns.Clone(), () => throw new Exception("called"), null)));
+        byte[] record = Enumerable.Repeat((byte)7, TeletextSoftCandidates.RecordLength).ToArray();
+        VbiPacketVote.Combine(patterns, Packet(6, "RETEQUATTRO"), () => Packet(6, "RETEQUATTRO"), record);
+        Verify("a packet moved to another row keeps no soft candidates", record.All(value => value == 0));
+        Verify("training reads with the patterns whatever decoding is chosen",
+            TapePatternTrainer.PassOptions(new VbiCaptureOptions("t", 1, 1, 0, 0, false, 1, 0, 1,
+                DecodingMethod: VbiDecodingMethod.Mlse), new byte[1]).DecodingMethod == VbiDecodingMethod.PatternMatching);
+    }
+
+    private static void AdaptiveMlseReadsAClippedRunIn()
+    {
+        var random = new Random(4);
+        int right = 0;
+        for (int i = 0; i < 20; i++)
+        {
+            byte[] sent = Packet(3 + i % 20, "PROVE TECNICHE DI TRASMISSIONE TELETEXT");
+            var wave = Line(sent, random, 4).AsSpan(VbiDeconvolutionEngine.OversampledMargin, MlseTeletextDecoder.WaveformLength).ToArray();
+            wave.AsSpan(0, 24).Fill(float.NaN);
+            if (MlseTeletextDecoder.Decode(wave).SequenceEqual(sent)) right++;
+        }
+        Verify("the adaptive MLSE decoder reads lines whose clock run-in is cut", right >= 19, $"{right}/20");
     }
 
     /// <summary>The line at eight samples per bit as the deconvolution hands it
